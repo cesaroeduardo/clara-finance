@@ -2,23 +2,24 @@
 
 # Clara Finance
 
+Se esse projeto for útil pra você, considere me pagar um cafézinho:
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/reidophotoshops)
 
 Aplicativo de finanças pessoais que roda no seu computador com banco SQLite local. Acompanhe receitas, despesas, contas bancárias (via open-finance Pluggy), investimentos e metas em um só lugar.
 
 ## Por que eu fiz
 
-Sou o Eduardo de Cesaro, o Duda. Fiz a Clara para o meu uso e depois liberei o código. Os dados ficam no computador. Isto não é pitch de startup.
+Oi pessoal, sou o [Duda](https://x.com/reidophotoshops). Fiz a Clara para o meu uso pessoal e para estudos, posteriormente liberei o código open-source a pedidos.
 
-Queria organizar as finanças num lugar só, sem abrir um app de banco atrás do outro. O projeto também é laboratório de craft: aprender UI de agentes e UI SDK, com a conversa virando interface e cards no fluxo.
+Queria organizar as finanças num lugar só, sem abrir um app de banco atrás do outro. O projeto também é laboratório de craft: aprender UI de agentes e UI SDK, com a o chat de agente mostrando dados e tomando ações de acessibilidade dentro do projeto.
 
-O Open Finance entra pela Pluggy, no fluxo Meu Pluggy, para eu não ficar lançando tudo na mão.
+O Open Finance entrou pela Pluggy, no fluxo Meu Pluggy, para que eu/você não tenhamos que ficar lançando tudo na mão.
 
 O layout é minimalista: pouco ruído, hierarquia clara, tipografia sóbria e superfície limpa. Zero slop. Não é um app de banco genérico. É uma ferramenta que dá vontade de abrir todo dia, complexa o suficiente para o trabalho e clara o suficiente para não cansar.
 
 A Clara é uma personagem inspirada na minha vó Clarinda: direta, amorosa e conselheira. O chat não é um chatbot genérico colado na lateral. É uma superfície de leitura e ação financeira, com cards ricos, navegação por linguagem natural e ações simples. Hoje o cérebro é um mock determinístico sobre os dados locais.
 
-O texto completo está em [Mais um app de finanças, só que bonito](https://mamaevireidev.com.br/ateneu/mais-um-app-de-financas-so-que-bonito-cf2eb2).
+Texto completo em: [Mais um app de finanças, só que bonito](https://mamaevireidev.com.br/ateneu/mais-um-app-de-financas-so-que-bonito-cf2eb2).
 
 ## Telas
 
