@@ -6,6 +6,34 @@
 
 Aplicativo de finanças pessoais que roda no seu computador com banco SQLite local. Acompanhe receitas, despesas, contas bancárias (via open-finance Pluggy), investimentos e metas em um só lugar.
 
+## Por que eu fiz
+
+Sou o Eduardo de Cesaro, o Duda. Fiz a Clara para o meu uso e depois liberei o código. Os dados ficam no computador. Isto não é pitch de startup.
+
+Queria organizar as finanças num lugar só, sem abrir um app de banco atrás do outro. O projeto também é laboratório de craft: aprender UI de agentes e UI SDK, com a conversa virando interface e cards no fluxo.
+
+O Open Finance entra pela Pluggy, no fluxo Meu Pluggy, para eu não ficar lançando tudo na mão.
+
+O layout é minimalista: pouco ruído, hierarquia clara, tipografia sóbria e superfície limpa. Zero slop. Não é um app de banco genérico. É uma ferramenta que dá vontade de abrir todo dia, complexa o suficiente para o trabalho e clara o suficiente para não cansar.
+
+A Clara é uma personagem inspirada na minha vó Clarinda: direta, amorosa e conselheira. O chat não é um chatbot genérico colado na lateral. É uma superfície de leitura e ação financeira, com cards ricos, navegação por linguagem natural e ações simples. Hoje o cérebro é um mock determinístico sobre os dados locais.
+
+O texto completo está em [Mais um app de finanças, só que bonito](https://mamaevireidev.com.br/ateneu/mais-um-app-de-financas-so-que-bonito-cf2eb2).
+
+## Telas
+
+<img width="1918" height="989" alt="image" src="https://github.com/user-attachments/assets/b1c57a40-12c5-44eb-b49b-1fe010096795" />
+
+Visão geral com dados fictícios: gastos por categoria, investimentos e faturas dos cartões.
+
+<img width="1917" height="938" alt="image" src="https://github.com/user-attachments/assets/adf1b693-03b3-4254-80bd-6cc6cc83053b" />
+
+Metas com valores reservados, prazos e acompanhamento do progresso.
+
+<img width="1919" height="988" alt="image" src="https://github.com/user-attachments/assets/2f4d6c1e-3056-4b36-9cc5-e57a5db01c3b" />
+
+Agente com componentes agênticos.
+
 ## Recursos
 
 - Dashboard com resultado mensal, entradas, saídas, fluxo acumulado e gráficos
