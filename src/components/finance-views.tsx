@@ -42,6 +42,7 @@ import {
   X,
 } from "@/components/icons";
 import { ChartCard } from "@/components/ui/chart-card";
+import { ClaraMark } from "@/components/clara-mark";
 import { BudgetGauge } from "@/components/ui/budget-gauge";
 import {
   Dialog,
@@ -267,7 +268,11 @@ export function StatusTag({
   return (
     <SignalTag
       tone={
-        tone === "success" ? "positive" : tone === "warning" ? "warning" : "muted"
+        tone === "success"
+          ? "positive"
+          : tone === "warning"
+            ? "warning"
+            : "muted"
       }
       icon={
         icon ??
@@ -433,7 +438,11 @@ export function DashboardView(props: Props) {
     status:
       shiftDelta == null ? "estável" : shiftDelta > 0 ? "acima" : "abaixo",
     icon:
-      shiftDelta == null ? ArrowsLeftRight : shiftDelta > 0 ? ArrowUp : ArrowDown,
+      shiftDelta == null
+        ? ArrowsLeftRight
+        : shiftDelta > 0
+          ? ArrowUp
+          : ArrowDown,
     body:
       shiftDelta == null || shiftCategory == null ? (
         <>Sem variação relevante por categoria.</>
@@ -472,9 +481,7 @@ export function DashboardView(props: Props) {
                 ? "is-negative"
                 : "is-positive",
           status:
-            pace.monthlyLimit <= 0
-              ? "sem teto"
-              : `${pace.limitUsedPercent}%`,
+            pace.monthlyLimit <= 0 ? "sem teto" : `${pace.limitUsedPercent}%`,
           icon: Wallet,
           body:
             pace.monthlyLimit > 0 ? (
@@ -525,7 +532,8 @@ export function DashboardView(props: Props) {
                 <PrivateValue as="span">
                   {pace.limitUsedPercent}% do limite
                 </PrivateValue>{" "}
-                · até <Amount value={pace.dailyAllowance} />/dia.
+                · até <Amount value={pace.dailyAllowance} />
+                /dia.
               </>
             ),
         },
@@ -1083,6 +1091,40 @@ function pendingBills(data: FinanceData, period: AppPeriod, category: string) {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
+const DISTRIBUTION_PLACEHOLDERS = [72, 54, 64, 42];
+
+function DistributionEmpty() {
+  return (
+    <div className="home-distribution-empty">
+      <div className="home-distribution-clara">
+        <ClaraMark className="home-distribution-clara-mark clara-agent-mark brand-mark" />
+        <div className="home-distribution-clara-bubble" role="status">
+          <p className="home-distribution-clara-title">
+            Não tem saída nesse período por enquanto.
+          </p>
+          <p>Você pode lançar uma, ou escolher outro período.</p>
+        </div>
+      </div>
+      <div className="home-distribution-placeholders" aria-hidden="true">
+        {DISTRIBUTION_PLACEHOLDERS.map((width) => (
+          <div className="home-distribution-placeholder" key={width}>
+            <span className="home-distribution-placeholder-label">
+              <span className="home-distribution-placeholder-icon" />
+              <span
+                className="home-distribution-placeholder-line"
+                style={{ width: `${width}%` }}
+              />
+            </span>
+            <span className="home-distribution-placeholder-share" />
+            <span className="home-distribution-placeholder-bar" />
+            <span className="home-distribution-placeholder-amount" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function SpendingDistribution({
   data,
   period,
@@ -1154,7 +1196,11 @@ function SpendingDistribution({
       render={<section />}
       className="finance-card home-distribution"
       header={
-        <ShellHeader as="h2" icon={ChartPieSlice} title="Distribuição dos gastos" />
+        <ShellHeader
+          as="h2"
+          icon={ChartPieSlice}
+          title="Distribuição dos gastos"
+        />
       }
     >
       <div
@@ -1162,32 +1208,37 @@ function SpendingDistribution({
         onMouseLeave={() => setHoveredId(null)}
       >
         <div className={`home-donut${filteringId ? " is-filtering" : ""}`}>
-          {slices.length ? (
-            <ChartCard
-              embedded
-              legend={false}
-              type="donut"
-              height={280}
-              title="Distribuição por categoria"
-              showDonutValue={false}
-              format={money}
-              onSelect={(index) => setHoveredId(slices[index]?.id ?? null)}
-              onActivate={(index) => {
-                if (items[index]) selectItem(items[index]);
-              }}
-              data={{
-                labels: ["Gastos"],
-                series: slices.map((item) => ({
-                  id: item.id,
-                  label: item.name,
-                  values: [item.spent],
-                  color: `color-mix(in srgb, ${item.color} 45%, transparent)`,
-                })),
-              }}
-            />
-          ) : (
-            <div className="home-donut-empty" />
-          )}
+          <ChartCard
+            embedded
+            legend={false}
+            type="donut"
+            height={280}
+            title="Distribuição por categoria"
+            showDonutValue={false}
+            interactive={slices.length > 0}
+            format={money}
+            onSelect={
+              slices.length
+                ? (index) => setHoveredId(slices[index]?.id ?? null)
+                : undefined
+            }
+            onActivate={
+              slices.length
+                ? (index) => {
+                    if (items[index]) selectItem(items[index]);
+                  }
+                : undefined
+            }
+            data={{
+              labels: ["Gastos"],
+              series: slices.map((item) => ({
+                id: item.id,
+                label: item.name,
+                values: [item.spent],
+                color: `color-mix(in srgb, ${item.color} 45%, transparent)`,
+              })),
+            }}
+          />
           <div className="home-donut-center">
             <span>{hovered ? hovered.name : "Total de saídas"}</span>
             <strong>
@@ -1248,9 +1299,7 @@ function SpendingDistribution({
               );
             })
           ) : (
-            <div className="home-empty">
-              <span>Sem saídas no período</span>
-            </div>
+            <DistributionEmpty />
           )}
         </ScrollFade>
       </div>
@@ -1942,9 +1991,7 @@ function ForecastMonths({
     })) ?? [];
   const selected = points[selectedIndex];
   const firstEdge =
-    chart && points[0]
-      ? { x: chart.itemLefts[0], y: points[0].y }
-      : null;
+    chart && points[0] ? { x: chart.itemLefts[0], y: points[0].y } : null;
   const lastEdge =
     chart && points.length
       ? {
@@ -2002,13 +2049,7 @@ function ForecastMonths({
                   aria-hidden="true"
                 >
                   <defs>
-                    <linearGradient
-                      id={gradientId}
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
+                    <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                       <stop
                         offset="0%"
                         stopColor="var(--forecast-ink, var(--foreground))"
@@ -2414,7 +2455,9 @@ function GoalCard({
             {category}
           </span>
           <strong className="goal-metric-value">{goal.name}</strong>
-          {goal.description ? <GoalDescription text={goal.description} /> : null}
+          {goal.description ? (
+            <GoalDescription text={goal.description} />
+          ) : null}
         </div>
         <div className="goal-metric-visual">
           <div className="goal-metric-actions">{actions}</div>
@@ -3273,9 +3316,7 @@ export function GoalsView({ data, openForm, mutate, category }: Props) {
   const activeGoals = goals.filter((goal) => !goal.completed);
   const completedGoals = [...goals]
     .filter((goal) => goal.completed)
-    .sort((a, b) =>
-      (b.completedAt || "").localeCompare(a.completedAt || ""),
-    );
+    .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const selectedGoal = data.goals.find((goal) => goal.id === selectedId);
@@ -3385,10 +3426,7 @@ export function GoalsView({ data, openForm, mutate, category }: Props) {
                             onClick={() => openGoal(goal.id)}
                           >
                             {goal.imageSlug ? (
-                              <CategoryImage
-                                name={goal.imageSlug}
-                                size={36}
-                              />
+                              <CategoryImage name={goal.imageSlug} size={36} />
                             ) : (
                               <Illustration
                                 name={assetNames[goal.icon] || "target"}

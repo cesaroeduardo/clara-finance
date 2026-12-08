@@ -12,9 +12,25 @@
         color: #171717;
         font-family: "Geist", "Segoe UI", sans-serif;
       }
+      @media (prefers-color-scheme: dark) {
+        html,
+        body {
+          background: #08090a;
+          color: #f7f8f8;
+        }
+      }
       body {
         display: grid;
         place-items: center;
+      }
+      .drag {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 36px;
+        -webkit-app-region: drag;
+        app-region: drag;
       }
       p {
         margin: 0;
@@ -24,6 +40,7 @@
     </style>
   </head>
   <body>
+    <div class="drag" aria-hidden="true"></div>
     <p>Abrindo a Clara...</p>
   </body>
 </html>

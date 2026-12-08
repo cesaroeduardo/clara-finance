@@ -368,12 +368,109 @@
 .home-donut-slice.is-hovered {
   filter: brightness(1.08);
 }
-.home-donut-empty {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--track);
-  mask: radial-gradient(circle, transparent 68%, #000 69%);
+.home-distribution-empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 16px;
+  width: 100%;
+  min-height: 100%;
+  padding: 2px 0;
+  box-sizing: border-box;
+}
+.home-distribution-clara {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding-inline: 12px;
+  box-sizing: border-box;
+}
+.home-distribution-clara-mark.brand-mark {
+  width: 22px;
+  height: 26px;
+  flex-shrink: 0;
+  color: var(--foreground);
+}
+.home-distribution-clara-bubble {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--control-surface);
+}
+.home-distribution-clara-bubble p {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--foreground);
+}
+.home-distribution-clara-title {
+  font-weight: 550;
+}
+.home-distribution-clara-bubble p + p {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 450;
+  color: var(--muted-foreground);
+}
+.home-distribution-placeholders {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spending-gap);
+  width: 100%;
+  animation: none;
+}
+.home-distribution-placeholder {
+  display: grid;
+  grid-template-columns: minmax(0, 8.75rem) 2.75rem minmax(0, 1fr) 5.75rem;
+  align-items: center;
+  column-gap: 14px;
+  width: 100%;
+  height: var(--spending-row);
+  padding: 4px 12px;
+  box-sizing: border-box;
+  animation: none;
+}
+.home-distribution-placeholder-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.home-distribution-placeholder-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  flex-shrink: 0;
+}
+.home-distribution-placeholder-line,
+.home-distribution-placeholder-share,
+.home-distribution-placeholder-amount {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 16%, transparent);
+}
+.home-distribution-placeholder-line {
+  max-width: 7.5rem;
+}
+.home-distribution-placeholder-share {
+  width: 1.4rem;
+  justify-self: end;
+}
+.home-distribution-placeholder-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+.home-distribution-placeholder-amount {
+  width: 3.2rem;
+  justify-self: end;
 }
 .home-donut-center {
   position: relative;
@@ -1815,7 +1912,8 @@
   .home-donut {
     width: clamp(260px, 20vw, 320px);
   }
-  .home-spending-row {
+  .home-spending-row,
+  .home-distribution-placeholder {
     column-gap: 16px;
   }
   .home-card-heading {
@@ -1833,6 +1931,18 @@
   }
   .home-wealth {
     min-height: 294px;
+  }
+}
+@media (max-width: 1250px) {
+  .home-distribution-placeholder {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 12px;
+  }
+  .home-distribution-placeholder-bar {
+    display: none;
+  }
+  .home-distribution-placeholder:nth-child(n + 3) {
+    display: none;
   }
 }
 @media (max-width: 1250px) and (min-width: 1001px) {

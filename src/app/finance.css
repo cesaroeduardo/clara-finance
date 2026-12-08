@@ -46,6 +46,12 @@ button {
   min-height: 100%;
   background: var(--background);
 }
+/* A faixa de arraste fica fora do shell e precisa das mesmas medidas. */
+html.clara-desktop {
+  --sidebar-inset: 8px;
+  --sidebar-width: 248px;
+  --sidebar-gap: 8px;
+}
 .sidebar {
   width: var(--sidebar-width);
   position: fixed;
@@ -3332,7 +3338,8 @@ body:has(.values-hidden) .amount {
   }
 }
 @media (max-width: 1200px) {
-  .app-shell {
+  .app-shell,
+  html.clara-desktop {
     --sidebar-width: 212px;
   }
   .sidebar {
@@ -3418,7 +3425,8 @@ body:has(.values-hidden) .amount {
   }
 }
 @media (max-width: 900px) {
-  .app-shell {
+  .app-shell,
+  html.clara-desktop {
     --sidebar-width: 196px;
   }
   .brand {
@@ -6250,4 +6258,90 @@ html.dark .clara-agent-cursor-type.brand-type {
 .clara-voice-transcript-item.is-assistant {
   align-self: flex-start;
   background: color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+
+/* Chrome do Electron. No navegador html não tem .clara-desktop e estas regras não valem.
+   36px é TITLEBAR_HEIGHT em desktop/main/window-chrome.ts. */
+.desktop-titlebar {
+  display: none;
+}
+html.clara-desktop {
+  --clara-titlebar-height: 36px;
+}
+html.clara-desktop .desktop-titlebar {
+  display: block;
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  right: 0;
+  left: calc(var(--sidebar-inset) + var(--sidebar-width));
+  height: var(--clara-titlebar-height);
+  background: var(--background);
+  -webkit-app-region: drag;
+  app-region: drag;
+  -webkit-user-select: none;
+  user-select: none;
+}
+@media (min-width: 701px) {
+  html.clara-desktop .sidebar {
+    top: 0;
+    padding-top: 0;
+  }
+  html.clara-desktop .brand-row {
+    height: var(--clara-titlebar-height);
+    min-height: var(--clara-titlebar-height);
+    padding-left: max(
+      6px,
+      calc(env(titlebar-area-x, 0px) - var(--sidebar-inset) + 4px)
+    );
+    -webkit-app-region: drag;
+    app-region: drag;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  html.clara-desktop .brand {
+    min-width: 0;
+  }
+  html.clara-desktop .brand-type {
+    min-width: 0;
+    max-width: 100%;
+    object-fit: contain;
+    object-position: left center;
+  }
+  /* Traffic lights em x=12. A marca começa depois do grupo. */
+  html.clara-desktop[data-desktop-platform="darwin"] .brand-row {
+    padding-left: 72px;
+  }
+  html.clara-desktop .app-main {
+    margin-top: var(--clara-titlebar-height);
+    height: calc(100vh - var(--clara-titlebar-height) - var(--sidebar-inset));
+    min-height: calc(100vh - var(--clara-titlebar-height) - var(--sidebar-inset));
+  }
+}
+@media (max-width: 1200px) and (min-width: 701px) {
+  html.clara-desktop[data-desktop-platform="darwin"] .brand {
+    gap: 8px;
+  }
+  html.clara-desktop[data-desktop-platform="darwin"] .brand-type {
+    height: 16px;
+  }
+}
+html.clara-desktop :is(
+  button,
+  a,
+  input,
+  textarea,
+  select,
+  label,
+  summary,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"]
+) {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
 }

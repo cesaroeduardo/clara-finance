@@ -31,6 +31,42 @@ test("gráficos aceitam séries vazias, zeradas e negativas sem coordenadas inv�
   }
 });
 
+test("trilho vazio do donut repete raio e espessura de uma fatia cheia", () => {
+  const props = {
+    embedded: true,
+    type: "donut" as const,
+    height: 280,
+    title: "Distribuição",
+    showDonutValue: false,
+  };
+  const empty = renderToStaticMarkup(
+    createElement(ChartCard, {
+      ...props,
+      data: { labels: ["Gastos"], series: [] },
+    }),
+  );
+  const full = renderToStaticMarkup(
+    createElement(ChartCard, {
+      ...props,
+      data: {
+        labels: ["Gastos"],
+        series: [{ id: "casa", label: "Casa", values: [10], color: "#fff" }],
+      },
+    }),
+  );
+  const ring = (markup: string) => ({
+    r: markup.match(/\sr="([^"]+)"/)?.[1],
+    stroke: markup.match(/stroke-width="([^"]+)"/)?.[1],
+  });
+  const emptyRing = ring(empty);
+  const fullRing = ring(full);
+  assert.equal(emptyRing.r, fullRing.r);
+  assert.equal(emptyRing.stroke, fullRing.stroke);
+  assert.match(empty, /data-donut-track/);
+  assert.match(empty, /stroke="var\(--track\)"/);
+  assert.doesNotMatch(full, /data-donut-track/);
+});
+
 test("privacidade mascara resumo, tabela e total dos gráficos", () => {
   const markup = renderToStaticMarkup(
     createElement(
