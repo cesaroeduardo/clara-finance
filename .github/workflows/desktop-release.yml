@@ -25,8 +25,16 @@ jobs:
             package-lock.json
             desktop/package-lock.json
 
+      # O lockfile não grava gypfile:false. O npm ci chama node-gyp no
+      # better-sqlite3, e o Visual Studio 18 do runner não é reconhecido.
+      # O prebuild já vem no pacote, então os scripts de instalação ficam de fora.
       - name: Dependências do app
-        run: npm ci
+        shell: bash
+        run: |
+          npm ci --ignore-scripts
+          if [ -f node_modules/esbuild/install.js ]; then
+            node node_modules/esbuild/install.js
+          fi
 
       - name: Dependências do desktop
         run: npm --prefix desktop ci
