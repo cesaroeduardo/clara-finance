@@ -13,9 +13,9 @@
     "start": "npm run build:main && node scripts/launch.cjs prod",
     "smoke": "npm run build:main && node scripts/launch.cjs smoke",
     "prepare:server": "node scripts/prepare-standalone.mjs",
-    "dist:win": "npm run prepare:server && electron-builder --win --publish never",
-    "dist:mac": "npm run prepare:server && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --arm64 --x64 --publish never",
-    "dist:linux": "npm run prepare:server && electron-builder --linux dir --publish never"
+    "dist:win": "npm run build:main && npm run prepare:server && electron-builder --win --publish never",
+    "dist:mac": "npm run build:main && npm run prepare:server && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --arm64 --x64 --publish never",
+    "dist:linux": "npm run build:main && npm run prepare:server && electron-builder --linux dir --publish never"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.0.1",
