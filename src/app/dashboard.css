@@ -385,10 +385,12 @@
   gap: 12px;
   width: 100%;
   min-width: 0;
+  padding-inline: 12px;
+  box-sizing: border-box;
 }
-.home-distribution-clara-mark {
-  width: 28px;
-  height: 33px;
+.home-distribution-clara-mark.brand-mark {
+  width: 22px;
+  height: 26px;
   flex-shrink: 0;
   color: var(--foreground);
 }
