@@ -22,6 +22,7 @@ type StartOptions = {
   logFile: string;
   nodeBinary: string;
   electronBinary: string;
+  pluggyBroker?: { url: string; token: string };
 };
 
 export async function startFinanceServer(options: StartOptions): Promise<FinanceServer> {
@@ -57,6 +58,10 @@ function buildEnv(options: StartOptions, port: number): NodeJS.ProcessEnv {
   env.PORT = String(port);
   env.HOSTNAME = "127.0.0.1";
   env.CLARA_DESKTOP = "1";
+  if (options.pluggyBroker) {
+    env.CLARA_PLUGGY_BROKER = options.pluggyBroker.url;
+    env.CLARA_PLUGGY_TOKEN = options.pluggyBroker.token;
+  }
   if (options.databasePath && !env.DATABASE_PATH) env.DATABASE_PATH = options.databasePath;
   if (options.mode === "prod") {
     env.NODE_ENV = "production";

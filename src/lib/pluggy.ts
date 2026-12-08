@@ -11,6 +11,14 @@ import {
 import { db } from "./db";
 import { categoryFallback, listCategoryRules } from "./category-rules";
 import { AppError } from "./http";
+import {
+  pluggyAuthFailureMessage,
+  pluggyNetworkMessage,
+} from "./pluggy-auth";
+import {
+  credentialFingerprint,
+  resolvePluggyCredentials,
+} from "./pluggy-credentials";
 import { parseInstallment, reconcileRecurrings } from "./recurring";
 import type { TransactionKind } from "./types";
 
@@ -80,7 +88,22 @@ export type SyncResult = {
 };
 const endpoint = "https://api.pluggy.ai";
 const pageLimit = 1000;
-let cachedKey: { key: string; expires: number } | undefined;
+let cachedKey: { fingerprint: string; key: string; expires: number } | undefined;
+
+export function clearPluggyApiKeyCache() {
+  cachedKey = undefined;
+}
+
+async function authCode(response: Response) {
+  try {
+    const body: unknown = await response.json();
+    if (!body || typeof body !== "object") return "";
+    const code = (body as { codeDescription?: unknown }).codeDescription;
+    return typeof code === "string" ? code : "";
+  } catch {
+    return "";
+  }
+}
 /** Movimentos entre conta e investimento/reserva — não entram no resultado do mês. */
 const transferOperations = new Set([
   "PAGAMENTO_FATURA",
@@ -141,35 +164,62 @@ export function cents(value: number) {
     throw new AppError("O valor retornado está fora do limite.", 502);
   return result;
 }
-async function apiKey() {
-  if (cachedKey && cachedKey.expires > Date.now()) return cachedKey.key;
-  if (!process.env.PLUGGY_CLIENT_ID || !process.env.PLUGGY_CLIENT_SECRET)
+export async function pluggyApiKey() {
+  const creds = await resolvePluggyCredentials();
+  if (!creds) {
     throw new AppError(
-      "Configure PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET no arquivo .env.local e reinicie o aplicativo.",
+      "A Clara funciona sem a Pluggy. Para sincronizar, cole o Client ID e o Client Secret em Contas, no botão Pluggy.",
       503,
     );
-  const response = await fetch(`${endpoint}/auth`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      clientId: process.env.PLUGGY_CLIENT_ID,
-      clientSecret: process.env.PLUGGY_CLIENT_SECRET,
-    }),
-    signal: AbortSignal.timeout(20000),
-    cache: "no-store",
-  });
-  if (!response.ok)
-    throw new AppError(
-      response.status === 401
-        ? "Credenciais da Pluggy inválidas. Confira seu Client ID e Client Secret."
-        : "Não foi possível autenticar na Pluggy. Tente novamente mais tarde.",
-      502,
-    );
-  const result = await response.json();
-  if (typeof result.apiKey !== "string")
-    throw new AppError("Resposta de autenticação inválida.", 502);
-  cachedKey = { key: result.apiKey, expires: Date.now() + 100 * 60 * 1000 };
-  return result.apiKey as string;
+  }
+  const fingerprint = credentialFingerprint(creds.clientId, creds.clientSecret);
+  if (
+    cachedKey &&
+    cachedKey.fingerprint === fingerprint &&
+    cachedKey.expires > Date.now()
+  ) {
+    return cachedKey.key;
+  }
+  try {
+    const response = await fetch(`${endpoint}/auth`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        clientId: creds.clientId,
+        clientSecret: creds.clientSecret,
+      }),
+      signal: AbortSignal.timeout(20000),
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      throw new AppError(
+        pluggyAuthFailureMessage(response.status, await authCode(response)),
+        502,
+      );
+    }
+    const result: unknown = await response.json();
+    if (
+      !result ||
+      typeof result !== "object" ||
+      typeof (result as { apiKey?: unknown }).apiKey !== "string"
+    ) {
+      throw new AppError("A Pluggy respondeu sem confirmar o acesso.", 502);
+    }
+    const key = (result as { apiKey: string }).apiKey;
+    cachedKey = {
+      fingerprint,
+      key,
+      expires: Date.now() + 100 * 60 * 1000,
+    };
+    return key;
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    throw new AppError(pluggyNetworkMessage(error), 502);
+  }
+}
+
+async function apiKey() {
+  return pluggyApiKey();
 }
 async function request<T>(path: string): Promise<T> {
   const key = await apiKey();

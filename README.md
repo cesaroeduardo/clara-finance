@@ -80,13 +80,17 @@ Abra http://127.0.0.1:3000 no navegador.
 
 ### Configuração opcional
 
-**Meu Pluggy (open-finance):** Copie `.env.example` para `.env.local` e preencha:
+**Meu Pluggy (opcional):** a Clara funciona com lançamentos manuais e com dados fictícios. Em Contas, o botão Pluggy abre o passo a passo. No endereço local (`127.0.0.1`), a mesma tela aceita o Client ID e o Client Secret, confere com a Pluggy e grava `data/pluggy-credentials.json` só neste computador.
+
+Também dá para usar o `.env.local`, copiado de `.env.example`:
 ```dotenv
 PLUGGY_CLIENT_ID=seu_client_id
 PLUGGY_CLIENT_SECRET=seu_client_secret
 ```
 
-Obtenha as credenciais em [dashboard.pluggy.ai](https://dashboard.pluggy.ai/) após autorizar suas contas em [meu.pluggy.ai](https://meu.pluggy.ai/). Veja instruções completas na seção "Conectar o Meu Pluggy" do README original.
+O arquivo colado na tela vale na frente do `.env.local`. Com acesso pela rede (`ALLOW_LAN_ACCESS`) ou preview público, a tela não grava credencial: use o `.env.local` na máquina que roda o servidor.
+
+O Client ID e o Client Secret saem de [dashboard.pluggy.ai](https://dashboard.pluggy.ai/), depois de conectar os bancos em [meu.pluggy.ai](https://meu.pluggy.ai/). O guia oficial está em [Uso pessoal com Meu Pluggy](https://docs.pluggy.ai/pt/docs/guides/meu-pluggy-personal-use) e em [onde clicar no Dashboard](https://docs.pluggy.ai/pt/docs/guides/dashboard-connectors). O itemId é outro dado: fica em Demo, Itens conectados, e entra em Adicionar conexão. Não é o Client Secret.
 
 **Logo.dev (logos de instituições):** Adicione em `.env.local`:
 ```dotenv
@@ -166,7 +170,11 @@ No Linux, a pasta descompactada fica em `desktop/release/linux-unpacked/`:
 npm run desktop:dist:linux
 ```
 
-No app instalado, o banco fica em `Clara Finance/finances.sqlite` na pasta de dados do usuário. Credenciais opcionais (Meu Pluggy, Logo.dev) vão num `.env.local` nessa mesma pasta, ou ao lado do executável. O `npm run desktop:start`, a partir do código, usa o `data/finances.sqlite` do repositório.
+No app instalado, o banco fica em `Clara Finance/finances.sqlite` na pasta de dados do usuário. O `npm run desktop:start`, a partir do código, usa o `data/finances.sqlite` do repositório.
+
+A Pluggy é opcional. Em Contas, o botão Pluggy explica os passos e aceita o Client ID e o Client Secret. O app confere com `POST https://api.pluggy.ai/auth` e guarda o resultado no cofre do sistema (Electron safeStorage), no arquivo `pluggy-credentials.bin` da pasta de dados do usuário. Se o sistema não tiver cofre, o mesmo arquivo fica só com permissão do usuário. O segredo não vai para o renderizador de novo e não sai da máquina, fora a chamada direta à API da Pluggy.
+
+O `.env.local` continua valendo como reserva, na pasta de dados do usuário ou ao lado do executável. Credencial colada no app passa na frente dele. Apagar no app volta a usar o `.env.local`, se ele existir. Logo.dev, para logos, continua nesse arquivo.
 
 ### Publicar uma release
 
@@ -194,7 +202,8 @@ Next.js 16, React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Recharts, Better-SQ
 - Dados pessoais e dados fictícios isolados
 - Backups salvos em `data/backups/`
 - Hooks de pre-commit protegem contra publicação acidental de dados privados
-- Nenhuma criptografia automática: mantenha o banco em armazenamento protegido
+- Nenhuma criptografia automática do banco: mantenha `finances.sqlite` em armazenamento protegido
+- Credenciais da Pluggy ficam no computador: cofre do app no desktop, ou `data/pluggy-credentials.json` no modo web local. A Clara envia esses dados só para a API da Pluggy
 
 ## Licença
 

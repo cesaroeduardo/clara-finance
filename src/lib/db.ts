@@ -6,6 +6,7 @@ import Database from "better-sqlite3";
 import fs from "node:fs";
 import path from "node:path";
 import { monthKey } from "./format";
+import { hasLocalPluggyCredentials } from "./pluggy-credentials";
 import type {
   Account,
   Category,
@@ -2137,9 +2138,7 @@ export function getData(mode: Mode): FinanceData {
     recurrings: listRecurrings(database, mode),
     plan,
     plans,
-    pluggyConfigured: !!(
-      process.env.PLUGGY_CLIENT_ID && process.env.PLUGGY_CLIENT_SECRET
-    ),
+    pluggyConfigured: hasLocalPluggyCredentials(),
     updatedAt: new Date().toISOString(),
   };
 }

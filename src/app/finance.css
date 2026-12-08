@@ -2637,6 +2637,47 @@ h1 {
 .setup-step-status {
   flex-shrink: 0;
 }
+.pluggy-lead,
+.pluggy-status {
+  margin: 0;
+  padding: 14px 18px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+.pluggy-status {
+  padding-top: 8px;
+}
+.pluggy-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.pluggy-form {
+  display: grid;
+  gap: 10px;
+  padding: 4px 18px 8px;
+  max-width: 460px;
+}
+.pluggy-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.pluggy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.pluggy-footer {
+  padding: 12px 18px 16px;
+}
+.setup-card .form-error {
+  margin: 8px 18px 0;
+}
 .accounts-layout {
   display: grid;
   grid-template-columns: 1fr 1fr;
