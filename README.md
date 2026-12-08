@@ -115,6 +115,45 @@ npm run typecheck    # Verificação de tipos TypeScript
 npm run lint         # Linter
 ```
 
+## Aplicativo desktop
+
+A janela Electron abre o mesmo servidor Next em `127.0.0.1`. O `npm run dev`, o `npm run build` e o deploy web não mudam.
+
+Na primeira vez:
+
+```bash
+npm run desktop:install
+```
+
+Desenvolvimento (janela e servidor de desenvolvimento, banco em `data/finances.sqlite`):
+
+```bash
+npm run desktop:dev
+```
+
+A porta padrão é `3210`. Outra porta: `CLARA_DESKTOP_PORT=3300 npm run desktop:dev`.
+
+Instalador Windows (NSIS e executável portátil em `desktop/release/`). Rode no Windows: o NSIS sai dessa plataforma. Se o prebuild do `better-sqlite3` não carregar no Electron, o script recompila o módulo no sistema em que o pacote é gerado.
+
+```powershell
+npm run desktop:dist:win
+```
+
+No Linux, o empacotamento descompactado (sem instalador Windows) fica em `desktop/release/linux-unpacked/`:
+
+```bash
+npm run desktop:dist:linux
+```
+
+No app instalado, o banco fica em `Clara Finance/finances.sqlite` na pasta de dados do usuário. Credenciais opcionais (Meu Pluggy, Logo.dev) vão num `.env.local` nessa mesma pasta, ou ao lado do executável. O `npm run desktop:start`, a partir do código, usa o `data/finances.sqlite` do repositório.
+
+Uma tag `desktop-vX.Y.Z` dispara o workflow que publica o instalador. O app avisa quando existe uma versão mais nova e abre a página no navegador. Não instala sozinho: instalador sem assinatura de código não consegue substituir o processo em execução.
+
+Fora do desktop:
+
+- Webhook do Pluggy precisa de URL pública. A sincronização manual na interface continua, se as credenciais estiverem no ambiente.
+- Voz neural (XTTS) não sobe com a janela. Use `npm run dev:voice` no modo web. O microfone da janela fica liberado para a gravação do navegador.
+
 ## Tecnologias
 
 Next.js 16, React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Recharts, Better-SQLite3

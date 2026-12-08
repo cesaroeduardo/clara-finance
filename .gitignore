@@ -82,3 +82,9 @@ backups/
 __pycache__/
 *.py[cod]
 
+# App desktop Electron
+/desktop/node_modules/
+/desktop/dist-main/
+/desktop/release/
+/desktop/resources/
+
