@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import { FinanceMotion } from "@/components/finance-motion";
 import { Toaster } from "@/components/ui/sonner";
+import { DESKTOP_CHROME_BOOT_SCRIPT } from "@/lib/clara-desktop";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 import "./tuffui.css";
@@ -25,8 +26,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <script
+          dangerouslySetInnerHTML={{ __html: DESKTOP_CHROME_BOOT_SCRIPT }}
+        />
       </head>
       <body className="min-h-full" suppressHydrationWarning>
+        <div className="desktop-titlebar" aria-hidden="true" />
         <FinanceMotion>
           {children}
           <Toaster />
