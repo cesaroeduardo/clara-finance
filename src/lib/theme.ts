@@ -27,6 +27,16 @@ export function applyClaraTheme(theme: ClaraTheme) {
   root.classList.toggle("dark", dark);
   root.classList.toggle("light", !dark);
   root.style.colorScheme = dark ? "dark" : "light";
+  const bridge = window.claraDesktop;
+  if (!bridge) return;
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(THEME_STORAGE_KEY);
+  } catch {
+    stored = null;
+  }
+  const source = stored === "light" || stored === "dark" ? "saved" : "system";
+  void bridge.setWindowTheme(theme, source);
 }
 
 export function subscribeClaraTheme(onStoreChange: () => void) {

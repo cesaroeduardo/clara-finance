@@ -3,6 +3,7 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
+  nativeTheme,
   screen,
   shell,
   type Session,
@@ -18,6 +19,16 @@ import {
   sanitizeWindowBounds,
   type WindowBounds,
 } from "./window-state";
+import {
+  TITLEBAR_HEIGHT,
+  browserWindowChrome,
+  chromePalette,
+  isWindowChromeSource,
+  isWindowChromeTheme,
+  usesWindowControlsOverlay,
+  type WindowChromeSource,
+  type WindowChromeTheme,
+} from "./window-chrome";
 
 const WINDOW_DEFAULTS = {
   width: 1280,
@@ -33,6 +44,9 @@ let mainWindow: BrowserWindow | null = null;
 let financeServer: FinanceServer | null = null;
 let bootStarted = false;
 let ipcReady = false;
+let windowTheme: WindowChromeTheme = "light";
+let windowThemeSource: WindowChromeSource = "system";
+let systemThemeWatchReady = false;
 
 app.setName("Clara Finance");
 if (process.platform === "win32") app.setAppUserModelId("app.clara.finance");
@@ -50,7 +64,10 @@ if (!app.requestSingleInstanceLock()) {
   app.on("before-quit", () => {
     void financeServer?.stop();
   });
-  app.whenReady().then(() => boot()).catch(fail);
+  app
+    .whenReady()
+    .then(() => boot())
+    .catch(fail);
 }
 
 async function boot(): Promise<void> {
@@ -62,12 +79,18 @@ async function boot(): Promise<void> {
     attachNavigation(win, null);
     registerIpc();
     await win.loadFile(asset("smoke.html"));
-    const result: unknown = await win.webContents.executeJavaScript(`(() => {
+    const result: unknown = await win.webContents
+      .executeJavaScript(`(async () => {
       const bridge = window.claraDesktop;
       const isolated = typeof window.require === "undefined" && typeof window.process === "undefined";
-      return Boolean(bridge && typeof bridge.openExternal === "function" && isolated);
+      if (!bridge || typeof bridge.openExternal !== "function" || typeof bridge.setWindowTheme !== "function" || !isolated) {
+        return false;
+      }
+      const rejected = await bridge.setWindowTheme("blue", "saved");
+      const applied = await bridge.setWindowTheme("dark", "saved");
+      return rejected.ok === false && applied.ok === true;
     })()`);
-    app.exit(result === true ? 0 : 1);
+    app.exit(result === true && win.isResizable() ? 0 : 1);
     return;
   }
 
@@ -148,6 +171,9 @@ function createWindow(): BrowserWindow {
     WINDOW_DEFAULTS,
   );
   const icon = asset("icon.png");
+  windowTheme = nativeTheme.shouldUseDarkColors ? "dark" : "light";
+  windowThemeSource = "system";
+  watchSystemTheme();
 
   const win = new BrowserWindow({
     x: bounds.x,
@@ -158,8 +184,8 @@ function createWindow(): BrowserWindow {
     minHeight: WINDOW_DEFAULTS.minHeight,
     show: false,
     title: "Clara",
-    backgroundColor: "#f4f4f4",
     autoHideMenuBar: true,
+    ...browserWindowChrome(process.platform, windowTheme),
     ...(fs.existsSync(icon) ? { icon } : {}),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -170,8 +196,15 @@ function createWindow(): BrowserWindow {
     },
   });
   if (bounds.maximized) win.maximize();
+  const paint = () => {
+    if (!win.isDestroyed()) paintWindowChrome(win);
+  };
+  win.on("focus", paint);
+  win.on("blur", paint);
   win.once("ready-to-show", () => {
-    if (!win.isDestroyed()) win.show();
+    if (win.isDestroyed()) return;
+    paintWindowChrome(win);
+    win.show();
   });
   rememberWindow(win, stateFile);
   if (!app.isPackaged) {
@@ -187,7 +220,9 @@ function createWindow(): BrowserWindow {
 
 function attachNavigation(win: BrowserWindow, port: number | null): void {
   const trustedFiles = new Set(
-    [asset("loading.html"), asset("smoke.html")].map((file) => path.resolve(file)),
+    [asset("loading.html"), asset("smoke.html")].map((file) =>
+      path.resolve(file),
+    ),
   );
 
   const inApp = (url: string) => {
@@ -222,20 +257,83 @@ function registerIpc(): void {
   if (ipcReady) return;
   ipcReady = true;
   ipcMain.handle("clara:open-external", async (_event, url: unknown) => {
-    if (typeof url !== "string" || !shouldOpenExternally(url, financeServer?.port ?? null)) {
+    if (
+      typeof url !== "string" ||
+      !shouldOpenExternally(url, financeServer?.port ?? null)
+    ) {
       return { ok: false };
     }
     await shell.openExternal(url);
     return { ok: true };
   });
+  ipcMain.handle(
+    "clara:set-window-theme",
+    (event, theme: unknown, source: unknown) => {
+      const win = BrowserWindow.fromWebContents(event.sender);
+      if (!win || win.isDestroyed()) return { ok: false };
+      if (!isWindowChromeTheme(theme) || !isWindowChromeSource(source))
+        return { ok: false };
+      windowTheme = theme;
+      windowThemeSource = source;
+      nativeTheme.themeSource = source === "saved" ? theme : "system";
+      return paintWindowChrome(win);
+    },
+  );
+}
+
+function paintWindowChrome(win: BrowserWindow): { ok: boolean } {
+  try {
+    const palette = chromePalette(windowTheme, win.isFocused());
+    win.setBackgroundColor(palette.background);
+    if (usesWindowControlsOverlay(process.platform)) {
+      win.setTitleBarOverlay({
+        color: palette.background,
+        symbolColor: palette.symbol,
+        height: TITLEBAR_HEIGHT,
+      });
+    }
+    return { ok: true };
+  } catch (error) {
+    console.error(
+      "Falha ao pintar a barra da janela",
+      error instanceof Error ? error.name : "erro",
+    );
+    return { ok: false };
+  }
+}
+
+function watchSystemTheme(): void {
+  if (systemThemeWatchReady) return;
+  systemThemeWatchReady = true;
+  nativeTheme.on("updated", () => {
+    if (
+      windowThemeSource !== "system" ||
+      !mainWindow ||
+      mainWindow.isDestroyed()
+    )
+      return;
+    const next: WindowChromeTheme = nativeTheme.shouldUseDarkColors
+      ? "dark"
+      : "light";
+    if (next === windowTheme) return;
+    windowTheme = next;
+    paintWindowChrome(mainWindow);
+  });
 }
 
 function installPermissions(session: Session): void {
-  const allowed = new Set(["media", "clipboard-sanitized-write", "fullscreen", "notifications"]);
+  const allowed = new Set([
+    "media",
+    "clipboard-sanitized-write",
+    "fullscreen",
+    "notifications",
+  ]);
   session.setPermissionRequestHandler((_contents, permission, callback) => {
     callback(allowed.has(permission));
   });
-  session.setPermissionCheckHandler((_contents, permission) => allowed.has(permission));
+  session.setPermissionCheckHandler((_contents, permission) =>
+    allowed.has(permission),
+  );
 }
 
 function rememberWindow(win: BrowserWindow, stateFile: string): void {
@@ -333,7 +431,8 @@ function asset(name: string): string {
 }
 
 function fail(error: unknown): void {
-  const message = error instanceof Error ? error.message : "Falha ao abrir a Clara.";
+  const message =
+    error instanceof Error ? error.message : "Falha ao abrir a Clara.";
   console.error(message);
   if (!smoke) dialog.showErrorBox("Clara", message);
   app.exit(1);
