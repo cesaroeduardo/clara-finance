@@ -35,7 +35,10 @@ describe("cofre local da Pluggy", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "clara-vault-"));
     const file = path.join(dir, "pluggy-credentials.bin");
     assert.equal(writeCredentialFile(file, secrets, null), "file");
-    assert.equal((fs.statSync(file).mode & 0o777) === 0o600, true);
+    // No Windows o chmod não altera o modo que o stat devolve.
+    if (process.platform !== "win32") {
+      assert.equal((fs.statSync(file).mode & 0o777) === 0o600, true);
+    }
     const opened = readCredentialFile(file, null);
     assert.equal(opened?.storage, "file");
     assert.equal(opened?.secrets.clientSecret, secrets.clientSecret);
