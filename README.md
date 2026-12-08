@@ -117,29 +117,50 @@ npm run lint         # Linter
 
 ## Aplicativo desktop
 
-A janela Electron abre o mesmo servidor Next em `127.0.0.1`. O `npm run dev`, o `npm run build` e o deploy web não mudam.
+A janela Electron abre o mesmo servidor Next em `127.0.0.1`. O `npm run dev`, o `npm run build` e o deploy web continuam iguais.
+
+### Baixar
+
+Os instaladores da tag `desktop-vX.Y.Z` ficam na [última release](https://github.com/cesaroeduardo/clara-finance/releases/latest).
+
+- Windows: instalador NSIS e executável portátil
+- macOS Apple Silicon (arm64): dmg e zip
+- macOS Intel (x64): dmg e zip
+
+Os arquivos saem sem assinatura de código.
+
+No macOS, o Gatekeeper pede confirmação na primeira abertura. Abra o dmg, arraste `Clara Finance` para Aplicativos, clique com o botão direito no app e escolha Abrir. Se o sistema ainda recusar, no Terminal:
+
+```bash
+xattr -cr "/Applications/Clara Finance.app"
+```
+
+### Desenvolvimento
 
 Na primeira vez:
 
 ```bash
 npm run desktop:install
-```
-
-Desenvolvimento (janela e servidor de desenvolvimento, banco em `data/finances.sqlite`):
-
-```bash
 npm run desktop:dev
 ```
 
-A porta padrão é `3210`. Outra porta: `CLARA_DESKTOP_PORT=3300 npm run desktop:dev`.
+A janela usa o servidor de desenvolvimento e o banco `data/finances.sqlite`. A porta padrão é `3210`. Outra porta: `CLARA_DESKTOP_PORT=3300 npm run desktop:dev`.
 
-Instalador Windows (NSIS e executável portátil em `desktop/release/`). Rode no Windows: o NSIS sai dessa plataforma. Se o prebuild do `better-sqlite3` não carregar no Electron, o script recompila o módulo no sistema em que o pacote é gerado.
+### Build local
+
+Windows, na própria máquina. O NSIS e o portátil saem em `desktop/release/`. Se o prebuild do `better-sqlite3` não carregar no Electron, o script recompila o módulo nessa plataforma.
 
 ```powershell
 npm run desktop:dist:win
 ```
 
-No Linux, o empacotamento descompactado (sem instalador Windows) fica em `desktop/release/linux-unpacked/`:
+macOS, num Mac. O comando gera dmg e zip para arm64 e x64 em `desktop/release/`. O pacote inclui os prebuilds `darwin-arm64` e `darwin-x64`. O app carrega o arquivo da arquitetura em que abre. Sem certificado da Apple, o build usa `identity` nulo e `CSC_IDENTITY_AUTO_DISCOVERY=false`, e segue sem notarização.
+
+```bash
+npm run desktop:dist:mac
+```
+
+No Linux, a pasta descompactada fica em `desktop/release/linux-unpacked/`:
 
 ```bash
 npm run desktop:dist:linux
@@ -147,7 +168,16 @@ npm run desktop:dist:linux
 
 No app instalado, o banco fica em `Clara Finance/finances.sqlite` na pasta de dados do usuário. Credenciais opcionais (Meu Pluggy, Logo.dev) vão num `.env.local` nessa mesma pasta, ou ao lado do executável. O `npm run desktop:start`, a partir do código, usa o `data/finances.sqlite` do repositório.
 
-Uma tag `desktop-vX.Y.Z` dispara o workflow que publica o instalador. O app avisa quando existe uma versão mais nova e abre a página no navegador. Não instala sozinho: instalador sem assinatura de código não consegue substituir o processo em execução.
+### Publicar uma release
+
+Crie e envie a tag. O workflow Desktop gera o Windows e o macOS e publica os artefatos na mesma release. A versão dentro do app passa a ser o `X.Y.Z` da tag.
+
+```bash
+git tag desktop-v0.2.0
+git push origin desktop-v0.2.0
+```
+
+O app instalado, no Windows e no macOS, avisa quando existe uma tag estável mais nova e abre a página da release no navegador. A instalação fica manual.
 
 Fora do desktop:
 

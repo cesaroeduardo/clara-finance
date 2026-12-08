@@ -21,39 +21,90 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
 
       - name: Dependências do app
         run: npm ci
 
       - name: Dependências do desktop
-        shell: pwsh
-        run: |
-          if (Test-Path desktop/package-lock.json) {
-            npm --prefix desktop ci
-          } else {
-            npm --prefix desktop install
-          }
+        run: npm --prefix desktop ci
 
       - name: Testes do shell
         run: npm --prefix desktop test
 
+      - name: Versão da tag
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        shell: bash
+        env:
+          DESKTOP_TAG: ${{ github.ref_name }}
+        run: node desktop/scripts/set-version.cjs "${DESKTOP_TAG#desktop-v}"
+
       - name: Instalador Windows
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: npm run desktop:dist:win
 
       - name: Artefatos
         uses: actions/upload-artifact@v4
         with:
           name: clara-finance-win-x64
+          if-no-files-found: error
           path: |
             desktop/release/*.exe
             desktop/release/*.blockmap
             desktop/release/latest.yml
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+
+      - name: Dependências do app
+        run: npm ci
+
+      - name: Dependências do desktop
+        run: npm --prefix desktop ci
+
+      - name: Testes do shell
+        run: npm --prefix desktop test
+
+      - name: Versão da tag
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        shell: bash
+        env:
+          DESKTOP_TAG: ${{ github.ref_name }}
+        run: node desktop/scripts/set-version.cjs "${DESKTOP_TAG#desktop-v}"
+
+      - name: Disco e zip do macOS
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npm run desktop:dist:mac
+
+      - name: Artefatos
+        uses: actions/upload-artifact@v4
+        with:
+          name: clara-finance-mac
           if-no-files-found: error
+          path: |
+            desktop/release/*.dmg
+            desktop/release/*.zip
+            desktop/release/*.blockmap
+            desktop/release/latest-mac.yml
 
   publish-release:
-    needs: build-windows
+    needs: [build-windows, build-macos]
     if: startsWith(github.ref, 'refs/tags/desktop-v')
     runs-on: ubuntu-latest
     steps:
@@ -66,5 +117,5 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
           files: release-assets/*
+          generate_release_notes: true

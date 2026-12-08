@@ -76,7 +76,33 @@ if (!sqliteLoads(electronPath, sqliteDir)) {
   }
 }
 
+if (process.platform === "darwin") assertDarwinPrebuilds(sqliteDir);
+
 console.log("Servidor standalone pronto em desktop/resources/standalone");
+
+function assertDarwinPrebuilds(sqliteDir) {
+  const expected = { "darwin-arm64.node": "arm64", "darwin-x64.node": "x64" };
+  for (const [name, arch] of Object.entries(expected)) {
+    const found = machArch(path.join(sqliteDir, "prebuilds", name));
+    if (found !== arch) {
+      console.error(`Prebuild ${name} deveria ser Mach-O ${arch}, veio ${found ?? "ausente"}.`);
+      process.exit(1);
+    }
+    console.log(`prebuild ${name} ok`);
+  }
+}
+
+function machArch(file) {
+  if (!fs.existsSync(file)) return null;
+  const buf = fs.readFileSync(file);
+  if (buf.length < 8) return null;
+  const magic = buf.readUInt32LE(0);
+  if (magic !== 0xfeedfacf) return null;
+  const cpu = buf.readInt32LE(4);
+  if (cpu === 0x0100000c) return "arm64";
+  if (cpu === 0x01000007) return "x64";
+  return null;
+}
 
 function sqliteLoads(electronPath, moduleDir) {
   const probe = `

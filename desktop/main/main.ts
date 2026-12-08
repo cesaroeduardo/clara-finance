@@ -308,7 +308,7 @@ async function offerUpdate(win: BrowserWindow): Promise<void> {
       title: "Atualização",
       message: `A versão ${latest.version} está disponível.`,
       detail:
-        "O download abre no navegador. Sem assinatura de código, o instalador não roda sozinho.",
+        "A página da versão abre no navegador, no Windows e no macOS. A instalação fica manual.",
     });
     if (choice === 0 && shouldOpenExternally(latest.url, null)) {
       await shell.openExternal(latest.url);
