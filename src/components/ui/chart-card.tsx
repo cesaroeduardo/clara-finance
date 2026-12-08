@@ -790,8 +790,10 @@ function Donut({
   instant: boolean;
   onHover: (index: number) => void;
 }) {
-  const total = sum(series.map((s) => sum(s.values))) || 1;
+  const spent = sum(series.map((s) => sum(s.values)));
+  const total = spent || 1;
   const r = Math.max(1, Math.min(width, height) * 0.35);
+  const stroke = r * 0.22;
   const c = 2 * Math.PI * r;
   const gap = series.length > 1 ? 2 : 0;
   const starts = series.map((_, i) =>
@@ -821,11 +823,22 @@ function Donut({
           className="amount fill-foreground tabular-nums"
         >
           {activeIndex === null
-            ? format(total)
+            ? format(series.length === 0 ? 0 : total)
             : format(sum(series[activeIndex]?.values ?? []))}
         </text>
       )}
       <g transform={`translate(${width / 2}, ${height / 2}) rotate(-90)`}>
+        {series.length === 0 ? (
+          // Mesmo r e stroke das fatias: um anel dimensionado pela caixa fica maior.
+          <circle
+            data-donut-track=""
+            r={r}
+            fill="none"
+            stroke="var(--track)"
+            strokeWidth={stroke}
+            pointerEvents="none"
+          />
+        ) : null}
         {series.map((s, i) => {
           const share = sum(s.values) / total;
           const length = Math.max(share * c - gap, 0);
@@ -836,7 +849,7 @@ function Donut({
               r={r}
               fill="none"
               stroke={s.color}
-              strokeWidth={activeIndex === i ? r * 0.26 : r * 0.22}
+              strokeWidth={activeIndex === i ? r * 0.26 : stroke}
               strokeDashoffset={-start}
               initial={instant ? false : { strokeDasharray: `0 ${c}` }}
               animate={{ strokeDasharray: `${length} ${c}` }}

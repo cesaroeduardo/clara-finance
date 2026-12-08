@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Popover,
   PopoverTrigger,
@@ -65,6 +65,16 @@ export function PeriodPicker({
   const [draftStart, setDraftStart] = useState<string | null>(null);
   const label = useMemo(() => periodLabel(period), [period]);
   const todayMonth = monthKey();
+
+  useEffect(() => {
+    const openPicker = () => {
+      setViewYear(Number(toMonth.slice(0, 4)));
+      setDraftStart(null);
+      setOpen(true);
+    };
+    window.addEventListener("clara-open-period", openPicker);
+    return () => window.removeEventListener("clara-open-period", openPicker);
+  }, [toMonth]);
 
   function apply(next: AppPeriod) {
     const nextLabel = periodLabel(next);
