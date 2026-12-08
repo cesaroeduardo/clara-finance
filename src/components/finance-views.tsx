@@ -13,7 +13,6 @@ import { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowDownLeft,
-  ArrowSquareOut,
   ArrowUp,
   ArrowUpRight,
   ArrowsClockwise,
@@ -51,7 +50,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
-import { Button, IconButton, buttonVariants } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -78,6 +77,7 @@ import {
   SpinningAmount,
 } from "./finance-motion";
 import type { FormState, Mutate } from "./finance-form";
+import { openPluggySetup, PluggySetup } from "./pluggy-setup";
 import type {
   Account,
   Category,
@@ -3814,19 +3814,15 @@ export function AccountsHeader({
   return (
     <section className="connection-toolbar organization-header">
       <div className="connect-actions">
-        <a
-          href="https://meu.pluggy.ai/api-guide"
-          target="_blank"
-          rel="noreferrer"
-          className={buttonVariants({
-            variant: "ghost",
-            size: "sm",
-            className: "text-xs",
-          })}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-xs"
+          onClick={openPluggySetup}
         >
-          Guia
-          <ArrowSquareOut size={13} />
-        </a>
+          Pluggy
+        </Button>
         <label className="demo-control">
           <span>Dados fictícios</span>
           <Switch
@@ -3858,103 +3854,11 @@ export function AccountsView({
 }) {
   return (
     <>
-      {(data.connections.length === 0 || !data.pluggyConfigured) && (
-        <FinanceSurface
-          render={<section />}
-          className="finance-card setup-card"
-          header={
-            <ShellHeader
-              as="h2"
-              icon={ShieldCheck}
-              title="Configuração"
-              subtitle="Conecte bancos pelo Pluggy"
-            />
-          }
-        >
-          <ol className="setup-steps">
-            <li className="setup-step">
-              <span className="setup-step-index" aria-hidden="true">
-                1
-              </span>
-              <div className="setup-step-body">
-                <div className="setup-step-copy">
-                  <h3>Conectar bancos</h3>
-                  <p>Abra o Meu Pluggy e conecte as instituições.</p>
-                </div>
-                <a
-                  href="https://meu.pluggy.ai"
-                  target="_blank"
-                  rel="noreferrer"
-                  className={buttonVariants({
-                    variant: "secondary",
-                    size: "xs",
-                    className: "setup-step-action",
-                  })}
-                >
-                  Meu Pluggy
-                  <ArrowSquareOut size={12} />
-                </a>
-              </div>
-            </li>
-            <li className="setup-step">
-              <span className="setup-step-index" aria-hidden="true">
-                2
-              </span>
-              <div className="setup-step-body">
-                <div className="setup-step-copy">
-                  <h3>Autorizar MeuPluggy</h3>
-                  <p>
-                    Autorize o conector no Dashboard e copie os itemIds.
-                  </p>
-                </div>
-                <a
-                  href="https://dashboard.pluggy.ai"
-                  target="_blank"
-                  rel="noreferrer"
-                  className={buttonVariants({
-                    variant: "secondary",
-                    size: "xs",
-                    className: "setup-step-action",
-                  })}
-                >
-                  Dashboard
-                  <ArrowSquareOut size={12} />
-                </a>
-              </div>
-            </li>
-            <li
-              className={`setup-step${data.pluggyConfigured ? " is-done" : ""}`}
-            >
-              <span className="setup-step-index" aria-hidden="true">
-                {data.pluggyConfigured ? (
-                  <Check size={12} weight="bold" />
-                ) : (
-                  "3"
-                )}
-              </span>
-              <div className="setup-step-body">
-                <div className="setup-step-copy">
-                  <h3>Adicionar conexões</h3>
-                  <p>
-                    Configure o .env.local, reinicie o app e cadastre os
-                    itemIds.
-                  </p>
-                </div>
-                <StatusPill
-                  tone={data.pluggyConfigured ? "positive" : "warning"}
-                  size="sm"
-                  icon={data.pluggyConfigured ? CheckCircle : Warning}
-                  className="setup-step-status"
-                >
-                  {data.pluggyConfigured
-                    ? "Credenciais ok"
-                    : "Credenciais pendentes"}
-                </StatusPill>
-              </div>
-            </li>
-          </ol>
-        </FinanceSurface>
-      )}
+      <PluggySetup
+        connections={data.connections.length}
+        snapshotConfigured={data.pluggyConfigured}
+        onAddConnection={() => openForm({ resource: "connections" })}
+      />
       <div className="accounts-layout">
         <FinanceSurface
           render={<section />}

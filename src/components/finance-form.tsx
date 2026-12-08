@@ -832,7 +832,7 @@ export function FinanceForm({
                 {form.resource === "connections" && (
                   <>
                     <div className="connection-note">
-                      Conecte seus bancos no{" "}
+                      Conecte os bancos no{" "}
                       <a
                         href="https://meu.pluggy.ai"
                         target="_blank"
@@ -840,9 +840,10 @@ export function FinanceForm({
                       >
                         Meu Pluggy
                       </a>
-                      . No Dashboard, autorize o conector{" "}
-                      <strong>MeuPluggy</strong> e copie o itemId de cada
-                      instituição.
+                      . No Dashboard, em Demo, escolha o conector{" "}
+                      <strong>MeuPluggy</strong> e copie o itemId em Itens
+                      conectados. O passo a passo fica em Contas, no botão
+                      Pluggy.
                     </div>
                     <Field title="Nome da conexão" name="name">
                       <Input
@@ -863,8 +864,8 @@ export function FinanceForm({
                       />
                     </Field>
                     <p className="muted text-xs">
-                      As credenciais da API ficam somente no arquivo .env.local
-                      do servidor.
+                      O Client ID e o Client Secret ficam neste computador. O
+                      itemId não é senha: é o identificador da conexão.
                     </p>
                   </>
                 )}

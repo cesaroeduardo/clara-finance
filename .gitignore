@@ -42,6 +42,8 @@ next-env.d.ts
 
 # Dados financeiros e arquivos locais
 /data/
+pluggy-credentials.json
+pluggy-credentials.bin
 *.legacy-category-rules.json
 /work/
 /test-results/

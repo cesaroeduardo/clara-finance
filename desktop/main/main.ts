@@ -11,6 +11,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isAppUrl, shouldOpenExternally } from "./navigation-policy";
+import { verifyPluggyCredentials } from "./pluggy-auth";
+import { startPluggyBroker, type PluggyBroker } from "./pluggy-broker";
+import { createPluggyStore, type PluggyStore } from "./pluggy-store";
 import { startFinanceServer, type FinanceServer } from "./server";
 import { pickLatestDesktopRelease } from "./updater";
 import {
@@ -31,6 +34,8 @@ const preferredPort = Number(process.env.CLARA_DESKTOP_PORT) || 3210;
 
 let mainWindow: BrowserWindow | null = null;
 let financeServer: FinanceServer | null = null;
+let pluggyStore: PluggyStore | null = null;
+let pluggyBroker: PluggyBroker | null = null;
 let bootStarted = false;
 let ipcReady = false;
 
@@ -49,6 +54,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.on("before-quit", () => {
     void financeServer?.stop();
+    void pluggyBroker?.close();
   });
   app.whenReady().then(() => boot()).catch(fail);
 }
@@ -58,6 +64,7 @@ async function boot(): Promise<void> {
   bootStarted = true;
 
   if (smoke) {
+    pluggyStore = createPluggyStore(path.join(app.getPath("userData"), "pluggy-credentials.bin"));
     const win = createWindow();
     attachNavigation(win, null);
     registerIpc();
@@ -65,7 +72,14 @@ async function boot(): Promise<void> {
     const result: unknown = await win.webContents.executeJavaScript(`(() => {
       const bridge = window.claraDesktop;
       const isolated = typeof window.require === "undefined" && typeof window.process === "undefined";
-      return Boolean(bridge && typeof bridge.openExternal === "function" && isolated);
+      return Boolean(
+        bridge &&
+        typeof bridge.openExternal === "function" &&
+        typeof bridge.pluggyStatus === "function" &&
+        typeof bridge.savePluggyCredentials === "function" &&
+        typeof bridge.clearPluggyCredentials === "function" &&
+        isolated
+      );
     })()`);
     app.exit(result === true ? 0 : 1);
     return;
@@ -75,6 +89,8 @@ async function boot(): Promise<void> {
   const prod = packaged || process.env.CLARA_DESKTOP_PROD === "1";
   const repoRoot = path.resolve(__dirname, "..", "..");
   const userData = app.getPath("userData");
+  pluggyStore = createPluggyStore(path.join(userData, "pluggy-credentials.bin"));
+  pluggyBroker = await startPluggyBroker(() => pluggyStore?.readSecrets() ?? null);
   const serverEntry = packaged
     ? path.join(process.resourcesPath, "standalone", "server.js")
     : path.join(__dirname, "..", "resources", "standalone", "server.js");
@@ -95,6 +111,7 @@ async function boot(): Promise<void> {
     logFile: path.join(userData, "logs", "server.log"),
     nodeBinary: process.env.npm_node_execpath || "node",
     electronBinary: process.execPath,
+    pluggyBroker: { url: pluggyBroker.url, token: pluggyBroker.token },
   });
 
   const win = createWindow();
@@ -227,6 +244,32 @@ function registerIpc(): void {
     }
     await shell.openExternal(url);
     return { ok: true };
+  });
+  ipcMain.handle("clara:pluggy-status", () => {
+    return pluggyStore?.status() ?? { configured: false, storage: "none" as const };
+  });
+  ipcMain.handle("clara:pluggy-save", async (_event, input: unknown) => {
+    if (!pluggyStore) {
+      return { ok: false as const, error: "Não foi possível salvar neste computador." };
+    }
+    const record =
+      input && typeof input === "object"
+        ? (input as { clientId?: unknown; clientSecret?: unknown })
+        : {};
+    const verified = await verifyPluggyCredentials(record.clientId, record.clientSecret);
+    if (!verified.ok) return { ok: false as const, error: verified.error };
+    try {
+      return pluggyStore.save(verified);
+    } catch {
+      return {
+        ok: false as const,
+        error: "Não foi possível guardar as credenciais neste computador.",
+      };
+    }
+  });
+  ipcMain.handle("clara:pluggy-clear", () => {
+    pluggyStore?.clear();
+    return { ok: true as const };
   });
 }
 
