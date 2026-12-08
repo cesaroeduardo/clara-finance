@@ -372,29 +372,29 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
+  align-items: stretch;
   gap: 16px;
   width: 100%;
   min-height: 100%;
   padding: 2px 0;
+  box-sizing: border-box;
 }
 .home-distribution-clara {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 12px;
-  row-gap: 8px;
-  align-items: start;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
 }
 .home-distribution-clara-mark {
-  grid-row: 1;
   width: 28px;
   height: 33px;
-  margin-top: 4px;
+  flex-shrink: 0;
   color: var(--foreground);
 }
 .home-distribution-clara-bubble {
-  grid-column: 2;
-  width: fit-content;
-  max-width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   padding: 10px 12px;
   border-radius: 14px;
   background: var(--control-surface);
@@ -406,34 +406,32 @@
   line-height: 1.4;
   color: var(--foreground);
 }
+.home-distribution-clara-title {
+  font-weight: 550;
+}
 .home-distribution-clara-bubble p + p {
   margin-top: 2px;
   font-size: 11px;
   font-weight: 450;
   color: var(--muted-foreground);
 }
-.home-distribution-clara-actions {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.home-distribution-clara-actions [data-slot="button"] {
-  height: 26px;
-  padding-inline: 6px;
-}
 .home-distribution-placeholders {
   display: flex;
   flex-direction: column;
   gap: var(--spending-gap);
+  width: 100%;
+  animation: none;
 }
 .home-distribution-placeholder {
   display: grid;
   grid-template-columns: minmax(0, 8.75rem) 2.75rem minmax(0, 1fr) 5.75rem;
   align-items: center;
   column-gap: 14px;
+  width: 100%;
   height: var(--spending-row);
   padding: 4px 12px;
+  box-sizing: border-box;
+  animation: none;
 }
 .home-distribution-placeholder-label {
   display: flex;

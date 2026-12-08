@@ -846,8 +846,6 @@ export function DashboardView(props: Props) {
         period={period}
         category={category}
         setCategory={setCategory}
-        openForm={openForm}
-        navigate={navigate}
       />
 
       <div className="home-left-stack">
@@ -1095,47 +1093,16 @@ function pendingBills(data: FinanceData, period: AppPeriod, category: string) {
 
 const DISTRIBUTION_PLACEHOLDERS = [72, 54, 64, 42];
 
-function DistributionEmpty({
-  openForm,
-  navigate,
-}: Pick<Props, "openForm" | "navigate">) {
+function DistributionEmpty() {
   return (
     <div className="home-distribution-empty">
       <div className="home-distribution-clara">
         <ClaraMark className="home-distribution-clara-mark clara-agent-mark brand-mark" />
         <div className="home-distribution-clara-bubble" role="status">
-          <p>Não tem saída neste período, meu bem.</p>
-          <p>Lança uma, conecta o banco ou escolhe outro período.</p>
-        </div>
-        <div className="home-distribution-clara-actions">
-          <Button
-            type="button"
-            size="xs"
-            onClick={() =>
-              openForm({ resource: "transactions", kind: "expense" })
-            }
-          >
-            <Plus />
-            Nova saída
-          </Button>
-          <Button
-            type="button"
-            size="xs"
-            variant="secondary"
-            onClick={() => navigate("accounts")}
-          >
-            <Bank />
-            Conectar banco
-          </Button>
-          <Button
-            type="button"
-            size="xs"
-            variant="secondary"
-            onClick={() => window.dispatchEvent(new Event("clara-open-period"))}
-          >
-            <CalendarDots />
-            Outro período
-          </Button>
+          <p className="home-distribution-clara-title">
+            Não tem saída nesse período por enquanto.
+          </p>
+          <p>Você pode lançar uma, ou escolher outro período.</p>
         </div>
       </div>
       <div className="home-distribution-placeholders" aria-hidden="true">
@@ -1163,12 +1130,7 @@ function SpendingDistribution({
   period,
   category,
   setCategory,
-  openForm,
-  navigate,
-}: Pick<
-  Props,
-  "data" | "period" | "category" | "setCategory" | "openForm" | "navigate"
->) {
+}: Pick<Props, "data" | "period" | "category" | "setCategory">) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const stats = summarizePeriod(data, period, "all");
   const categories = new Map<
@@ -1337,7 +1299,7 @@ function SpendingDistribution({
               );
             })
           ) : (
-            <DistributionEmpty openForm={openForm} navigate={navigate} />
+            <DistributionEmpty />
           )}
         </ScrollFade>
       </div>
