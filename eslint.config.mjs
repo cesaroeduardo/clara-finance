@@ -16,6 +16,7 @@ const eslintConfig = defineConfig([
     "data/backups/**",
     ".reanimate/**",
     "test-results/**",
+    "desktop/**",
   ]),
   {
     files: ["scripts/*.cjs"],

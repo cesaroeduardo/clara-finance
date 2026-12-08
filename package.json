@@ -16,7 +16,16 @@
     "test:e2e": "playwright test",
     "format": "prettier --write src tests scripts docs *.ts *.mjs *.json *.md",
     "security:check": "node scripts/check-private-data.cjs --all",
-    "prepare": "node scripts/install-hooks.cjs"
+    "prepare": "node scripts/install-hooks.cjs",
+    "desktop:install": "npm --prefix desktop ci",
+    "desktop:dev": "npm --prefix desktop run dev",
+    "desktop:start": "npm --prefix desktop run start",
+    "desktop:smoke": "npm --prefix desktop run smoke",
+    "desktop:test": "npm --prefix desktop test",
+    "desktop:typecheck": "npm --prefix desktop run typecheck",
+    "desktop:dist:win": "npm --prefix desktop run dist:win",
+    "desktop:dist:mac": "npm --prefix desktop run dist:mac",
+    "desktop:dist:linux": "npm --prefix desktop run dist:linux"
   },
   "dependencies": {
     "@ui-sdk/core": "0.1.0-beta.1",
