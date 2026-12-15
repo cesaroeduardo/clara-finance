@@ -9,7 +9,7 @@ Aplicativo de finanças pessoais que roda no seu computador com banco SQLite loc
 
 ## Por que eu fiz
 
-Oi pessoal, sou o [Duda](https://x.com/reidophotoshops). Fiz a Clara para o meu uso pessoal e para estudos, posteriormente liberei o código open-source a pedidos.
+Oi pessoal, sou o [Duda](https://x.com/cesaroeduardo). Fiz a Clara para o meu uso pessoal e para estudos, posteriormente liberei o código open-source a pedidos.
 
 Queria organizar as finanças num lugar só, sem abrir um app de banco atrás do outro. O projeto também é laboratório de craft: aprender UI de agentes e UI SDK, com a o chat de agente mostrando dados e tomando ações de acessibilidade dentro do projeto.
 
