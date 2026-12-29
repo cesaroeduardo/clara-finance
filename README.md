@@ -80,7 +80,7 @@ Abra http://127.0.0.1:3000 no navegador.
 
 ### Configuração opcional
 
-**Pluggy Passport (opcional):** a Clara funciona com lançamentos manuais e com dados fictícios. Em Contas, o botão Pluggy abre o passo a passo. No endereço local (`127.0.0.1`), a mesma tela aceita o Client ID e o Client Secret, confere com a Pluggy e grava `data/pluggy-credentials.json` só neste computador.
+**Pluggy Passport (opcional):** a Clara funciona com lançamentos manuais e com dados fictícios. Em Organização, a página Conectar bancos abre o passo a passo. Na primeira execução, se não houver conta nem conexão pessoal, o app abre essa página. Dá para pular com Explorar com dados de demonstração. No endereço local (`127.0.0.1`), a mesma página aceita o Client ID e o Client Secret, confere com a Pluggy e grava `data/pluggy-credentials.json` só neste computador. Em Contas fica só o atalho Conectar bancos.
 
 Também dá para usar o `.env.local`, copiado de `.env.example`:
 ```dotenv
@@ -98,8 +98,8 @@ Passo a passo:
 2. Conecte o banco. Na primeira verificação, o botão é **Conectar e adicionar à carteira**. Depois, na **Carteira**, use **Conectar minha conta**.
 3. No Passport, abra **Acesso via API**. A opção fica em **Conta**. Se não aparecer, fale com o [suporte do Passport](https://passport.pluggy.ai/support).
 4. Em **Criar acesso via API**, escolha **Criar um time novo**, selecione a conexão e clique em **Criar acesso**. Fique nessa tela do Passport. Não abra o Dashboard e não escolha **Usar um time existente**, a menos que você já tenha um time de desenvolvedor e saiba o que isso faz.
-5. No diálogo **Suas credenciais**, copie o **Client ID** e o **Client secret**. Cole os dois em Contas, no botão Pluggy, ou no `.env.local`. O secret aparece uma vez. Se perdeu, em **Acesso via API** use **Gerar novo secret**.
-6. Em **Acesso via API**, na seção **Conexões na API**, espere o selo **Disponível na API** e copie o **itemId** logo abaixo do banco, ou use **Copiar itemId da API**. Em Contas, clique em **Adicionar conexão** e cole esse itemId. Cada banco tem o próprio itemId. O itemId não é o Client Secret.
+5. No diálogo **Suas credenciais**, copie o **Client ID** e o **Client secret**. Cole os dois em Organização, na página Conectar bancos, ou no `.env.local`. O secret aparece uma vez. Se perdeu, em **Acesso via API** use **Gerar novo secret**.
+6. Em **Acesso via API**, na seção **Conexões na API**, espere o selo **Disponível na API** e copie o **itemId** logo abaixo do banco, ou use **Copiar itemId da API**. Na página Conectar bancos, clique em **Adicionar conexão** e cole esse itemId. Cada banco tem o próprio itemId. O itemId não é o Client Secret.
 
 Se a conexão não aparece em **Acesso via API**, conecte o banco primeiro na **Carteira** e depois selecione a conexão em **Conexões na API**. Conexão nova não entra sozinha.
 
@@ -187,7 +187,7 @@ npm run desktop:dist:linux
 
 No app instalado, o banco fica em `Clara Finance/finances.sqlite` na pasta de dados do usuário. O `npm run desktop:start`, a partir do código, usa o `data/finances.sqlite` do repositório.
 
-A Pluggy é opcional. Em Contas, o botão Pluggy explica o fluxo do Pluggy Passport (antigo Meu Pluggy) e aceita o Client ID e o Client Secret. O app confere com `POST https://api.pluggy.ai/auth` e guarda o resultado no cofre do sistema (Electron safeStorage), no arquivo `pluggy-credentials.bin` da pasta de dados do usuário. Se o sistema não tiver cofre, o mesmo arquivo fica só com permissão do usuário. O segredo não vai para o renderizador de novo e não sai da máquina, fora a chamada direta à API da Pluggy.
+A Pluggy é opcional. Em Organização, a página Conectar bancos explica o fluxo do Pluggy Passport (antigo Meu Pluggy) e aceita o Client ID e o Client Secret. O app confere com `POST https://api.pluggy.ai/auth` e guarda o resultado no cofre do sistema (Electron safeStorage), no arquivo `pluggy-credentials.bin` da pasta de dados do usuário. Se o sistema não tiver cofre, o mesmo arquivo fica só com permissão do usuário. O segredo não vai para o renderizador de novo e não sai da máquina, fora a chamada direta à API da Pluggy.
 
 O `.env.local` continua valendo como reserva, na pasta de dados do usuário ou ao lado do executável. Credencial colada no app passa na frente dele. Apagar no app volta a usar o `.env.local`, se ele existir. Logo.dev, para logos, continua nesse arquivo.
 

@@ -168,7 +168,7 @@ export async function pluggyApiKey() {
   const creds = await resolvePluggyCredentials();
   if (!creds) {
     throw new AppError(
-      "A Clara funciona sem a Pluggy. Para sincronizar, cole o Client ID e o Client Secret do Passport, copiados em Acesso via API, em Contas, no botão Pluggy. As credenciais do Dashboard não servem.",
+      "A Clara funciona sem a Pluggy. Para sincronizar, cole o Client ID e o Client Secret do Passport, copiados em Acesso via API, em Organização, na página Conectar bancos. As credenciais do Dashboard não servem.",
       503,
     );
   }

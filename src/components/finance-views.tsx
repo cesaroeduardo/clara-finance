@@ -78,7 +78,7 @@ import {
   SpinningAmount,
 } from "./finance-motion";
 import type { FormState, Mutate } from "./finance-form";
-import { openPluggySetup, PluggySetup } from "./pluggy-setup";
+import { ConnectBanksShortcut } from "./pluggy-setup";
 import type {
   Account,
   Category,
@@ -3845,9 +3845,11 @@ export function AccountsHeader({
   openForm,
   syncing,
   onDemoChange,
+  onOpenConnect,
 }: Pick<Props, "data" | "openForm"> & {
   syncing: boolean;
   onDemoChange: (enabled: boolean) => void;
+  onOpenConnect: () => void;
 }) {
   return (
     <section className="connection-toolbar organization-header">
@@ -3857,9 +3859,9 @@ export function AccountsHeader({
           variant="ghost"
           size="sm"
           className="text-xs"
-          onClick={openPluggySetup}
+          onClick={onOpenConnect}
         >
-          Pluggy
+          Conectar bancos
         </Button>
         <label className="demo-control">
           <span>Dados fictícios</span>
@@ -3884,6 +3886,7 @@ export function AccountsHeader({
 export function AccountsView({
   data,
   openForm,
+  navigate,
   sync,
   syncing,
 }: Props & {
@@ -3892,11 +3895,7 @@ export function AccountsView({
 }) {
   return (
     <>
-      <PluggySetup
-        connections={data.connections.length}
-        snapshotConfigured={data.pluggyConfigured}
-        onAddConnection={() => openForm({ resource: "connections" })}
-      />
+      <ConnectBanksShortcut onOpen={() => navigate("connect")} />
       <div className="accounts-layout">
         <FinanceSurface
           render={<section />}
