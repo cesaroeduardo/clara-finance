@@ -1,6 +1,7 @@
 import { SquaresFour } from "@/components/icons";
 import { CategoryImage } from "./finance-icons";
 import { colorForCategory, imageForCategory } from "@/lib/categorize";
+import { withUncategorizedFirst } from "@/lib/category-select";
 import type { Category } from "@/lib/types";
 
 export function CategoryMark({
@@ -68,7 +69,7 @@ export function categoryFieldOptions(
           },
         ]
       : []),
-    ...names.map((name) => {
+    ...withUncategorizedFirst(names).map((name) => {
       const meta = categoryLookup(name, categories);
       return {
         value: name,

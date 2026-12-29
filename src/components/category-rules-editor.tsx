@@ -19,6 +19,10 @@ import type { CategoryRule, FinanceData } from "@/lib/types";
 import type { Mutate } from "./finance-form";
 import { CategoryMark } from "./category-mark";
 import { normalizeText } from "@/lib/categorize";
+import {
+  categoriesWithUncategorizedFirst,
+  uncategorizedCategoryId,
+} from "@/lib/category-select";
 
 export type CategoryViewState = {
   view: "categories" | "configuration";
@@ -86,17 +90,19 @@ export function CategoryRulesTable({
                 label: "Todas as categorias",
                 leading: <CategoryMark name="all" />,
               },
-              ...data.categories.map((category) => ({
-                value: category.id,
-                label: category.name,
-                leading: (
-                  <CategoryMark
-                    name={category.name}
-                    color={category.color}
-                    imageSlug={category.imageSlug}
-                  />
-                ),
-              })),
+              ...categoriesWithUncategorizedFirst(data.categories).map(
+                (category) => ({
+                  value: category.id,
+                  label: category.name,
+                  leading: (
+                    <CategoryMark
+                      name={category.name}
+                      color={category.color}
+                      imageSlug={category.imageSlug}
+                    />
+                  ),
+                }),
+              ),
             ]}
           />
           <Input
@@ -192,7 +198,9 @@ export function CategoryRulesTable({
           key={editing === "new" ? "new" : editing.id}
           rule={editing === "new" ? undefined : editing}
           categoryId={
-            categoryId === "all" ? data.categories[0]?.id || "" : categoryId
+            categoryId === "all"
+              ? uncategorizedCategoryId(data.categories)
+              : categoryId
           }
           data={data}
           mutate={mutate}
@@ -319,11 +327,17 @@ function RuleDialog({
               <FieldSelect
                 id="rule-category"
                 name="categoryId"
-                defaultValue={rule?.categoryId || categoryId}
-                options={data.categories.map((category) => ({
-                  value: category.id,
-                  label: category.name,
-                }))}
+                defaultValue={
+                  rule?.categoryId ||
+                  categoryId ||
+                  uncategorizedCategoryId(data.categories)
+                }
+                options={categoriesWithUncategorizedFirst(data.categories).map(
+                  (category) => ({
+                    value: category.id,
+                    label: category.name,
+                  }),
+                )}
               />
             </div>
             <div className="form-row">
