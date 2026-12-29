@@ -168,7 +168,7 @@ export async function pluggyApiKey() {
   const creds = await resolvePluggyCredentials();
   if (!creds) {
     throw new AppError(
-      "A Clara funciona sem a Pluggy. Para sincronizar, cole o Client ID e o Client Secret em Contas, no botão Pluggy.",
+      "A Clara funciona sem a Pluggy. Para sincronizar, cole o Client ID e o Client Secret do Passport, copiados em Acesso via API, em Contas, no botão Pluggy. As credenciais do Dashboard não servem.",
       503,
     );
   }
@@ -244,7 +244,7 @@ async function request<T>(path: string): Promise<T> {
       );
     if (response.status === 404)
       throw new AppError(
-        "Conexão não encontrada. Confira o itemId no Passport, em Acesso via API.",
+        "Conexão não encontrada. No Passport, abra Acesso via API, vá em Conexões na API e copie o itemId da conexão com o selo Disponível na API. Se o banco não aparece, conecte-o na Carteira e selecione a conexão.",
         404,
       );
     if (response.status === 410)
@@ -526,7 +526,7 @@ export async function syncAll() {
       .all() as { id: string }[];
     if (!connections.length)
       throw new AppError(
-        "Adicione o itemId da sua conexão antes de sincronizar.",
+        "Adicione o itemId da conexão. No Passport, copie o itemId em Acesso via API, na seção Conexões na API.",
       );
     const results: SyncResult[] = [];
     for (const item of connections) results.push(await syncItem(item.id));

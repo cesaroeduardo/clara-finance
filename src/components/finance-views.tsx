@@ -4022,7 +4022,7 @@ export function AccountsView({
           ) : (
             <Empty
               title="Nenhuma conexão"
-              description="Adicione o itemId da conexão selecionada no Pluggy Passport, em Acesso via API."
+              description="No Passport, abra Acesso via API, vá em Conexões na API e copie o itemId da conexão com o selo Disponível na API."
               action={
                 <Button
                   variant="outline"

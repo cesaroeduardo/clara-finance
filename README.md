@@ -90,15 +90,22 @@ PLUGGY_CLIENT_SECRET=seu_client_secret
 
 O arquivo colado na tela vale na frente do `.env.local`. Com acesso pela rede (`ALLOW_LAN_ACCESS`) ou preview público, a tela não grava credencial: use o `.env.local` na máquina que roda o servidor.
 
-Para uso pessoal, o fluxo é o [Pluggy Passport](https://passport.pluggy.ai) (antigo Meu Pluggy):
+O [Pluggy Passport](https://passport.pluggy.ai) (antigo Meu Pluggy) é a conta de pessoa física. O [Pluggy Dashboard](https://dashboard.pluggy.ai) é outra conta, para desenvolvedores. Para usar a Clara, crie ou entre na conta do Passport. A conta do Dashboard não é necessária. As credenciais do Dashboard não são as do Passport: não cole aqui o Client ID nem o Client Secret copiados em dashboard.pluggy.ai.
 
-1. Entre no Passport e autorize as próprias conexões bancárias.
-2. Abra **Acesso via API**, habilite o acesso e selecione as conexões a disponibilizar.
-3. Use o Client ID, o Client Secret e o itemId da conexão selecionada, mostrados no Passport.
+Passo a passo:
 
-Não é preciso entrar no [Pluggy Dashboard](https://dashboard.pluggy.ai) nem vincular o conector MeuPluggy. O Passport cria a aplicação pessoal sozinho. O itemId entra em Adicionar conexão e não é o Client Secret. O guia oficial está em [Uso pessoal com o Pluggy Passport](https://docs.pluggy.ai/pt/docs/guides/meu-pluggy-personal-use). As telas atuais estão no [guia da API do Passport](https://passport.pluggy.ai/api-guide).
+1. Abra [passport.pluggy.ai](https://passport.pluggy.ai), use **Criar conta gratuita** ou **Entrar**, e confirme o CPF se o Passport pedir **Verificar conta**.
+2. Conecte o banco. Na primeira verificação, o botão é **Conectar e adicionar à carteira**. Depois, na **Carteira**, use **Conectar minha conta**.
+3. No Passport, abra **Acesso via API**. A opção fica em **Conta**. Se não aparecer, fale com o [suporte do Passport](https://passport.pluggy.ai/support).
+4. Em **Criar acesso via API**, escolha **Criar um time novo**, selecione a conexão e clique em **Criar acesso**. Fique nessa tela do Passport. Não abra o Dashboard e não escolha **Usar um time existente**, a menos que você já tenha um time de desenvolvedor e saiba o que isso faz.
+5. No diálogo **Suas credenciais**, copie o **Client ID** e o **Client secret**. Cole os dois em Contas, no botão Pluggy, ou no `.env.local`. O secret aparece uma vez. Se perdeu, em **Acesso via API** use **Gerar novo secret**.
+6. Em **Acesso via API**, na seção **Conexões na API**, espere o selo **Disponível na API** e copie o **itemId** logo abaixo do banco, ou use **Copiar itemId da API**. Em Contas, clique em **Adicionar conexão** e cole esse itemId. Cada banco tem o próprio itemId. O itemId não é o Client Secret.
 
-O Dashboard só serve para quem já tem aplicação lá ou integração empresarial. Nesse caso, a autorização MeuPluggy dura 1 ano e se renova em Aplicações, app, Demo, Conectar Conta, MeuPluggy. O itemId dessa aplicação fica em Demo, Itens conectados. Os cliques do Dashboard estão em [Dashboard: conectores, conexões de teste e o itemId](https://docs.pluggy.ai/pt/docs/guides/dashboard-connectors).
+Se a conexão não aparece em **Acesso via API**, conecte o banco primeiro na **Carteira** e depois selecione a conexão em **Conexões na API**. Conexão nova não entra sozinha.
+
+O guia oficial está em [Uso pessoal com o Pluggy Passport](https://docs.pluggy.ai/pt/docs/guides/meu-pluggy-personal-use). As telas atuais estão no [guia da API do Passport](https://passport.pluggy.ai/api-guide). Suporte: [passport.pluggy.ai/support](https://passport.pluggy.ai/support).
+
+O Dashboard só serve para quem já tem aplicação de desenvolvedor ou integração empresarial. Nesse caso, a autorização MeuPluggy dura 1 ano e se renova em Aplicações, app, Demo, Conectar Conta, MeuPluggy. O itemId dessa aplicação fica em Demo, Itens conectados. Os cliques do Dashboard estão em [Dashboard: conectores, conexões de teste e o itemId](https://docs.pluggy.ai/pt/docs/guides/dashboard-connectors).
 
 **Logo.dev (logos de instituições):** Adicione em `.env.local`:
 ```dotenv

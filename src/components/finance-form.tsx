@@ -832,7 +832,7 @@ export function FinanceForm({
                 {form.resource === "connections" && (
                   <>
                     <div className="connection-note">
-                      Autorize os bancos no{" "}
+                      Use a conta do{" "}
                       <a
                         href="https://passport.pluggy.ai"
                         target="_blank"
@@ -840,9 +840,20 @@ export function FinanceForm({
                       >
                         Pluggy Passport
                       </a>{" "}
-                      (antigo Meu Pluggy). Em Acesso via API, habilite o acesso,
-                      selecione a conexão e copie o itemId. O passo a passo fica
-                      em Contas, no botão Pluggy. O{" "}
+                      (antigo Meu Pluggy), não a do Dashboard. No Passport, abra
+                      Acesso via API, vá em Conexões na API e copie o itemId da
+                      conexão com o selo Disponível na API. Se o banco não
+                      aparece, conecte-o na Carteira e selecione a conexão
+                      depois. O passo a passo fica em Contas, no botão Pluggy.
+                      Guias:{" "}
+                      <a
+                        href="https://passport.pluggy.ai/api-guide"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        guia da API
+                      </a>
+                      ,{" "}
                       <a
                         href="https://docs.pluggy.ai/pt/docs/guides/meu-pluggy-personal-use"
                         target="_blank"
@@ -850,7 +861,15 @@ export function FinanceForm({
                       >
                         guia oficial
                       </a>{" "}
-                      descreve o fluxo.
+                      e{" "}
+                      <a
+                        href="https://passport.pluggy.ai/support"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        suporte
+                      </a>
+                      .
                     </div>
                     <Field title="Nome da conexão" name="name">
                       <Input
@@ -871,9 +890,10 @@ export function FinanceForm({
                       />
                     </Field>
                     <p className="muted text-xs">
-                      O Client ID e o Client Secret ficam neste computador. O
-                      itemId vem do Passport, em Acesso via API, na conexão
-                      selecionada. Não é senha: é o identificador da conexão.
+                      O Client ID e o Client Secret vêm do Passport, no diálogo
+                      Suas credenciais, e ficam neste computador. O itemId vem
+                      de Acesso via API, em Conexões na API, abaixo do banco.
+                      Não é senha e não é o Client Secret.
                     </p>
                   </>
                 )}

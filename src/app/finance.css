@@ -2645,6 +2645,12 @@ h1 {
   line-height: 1.45;
   color: var(--muted-foreground);
 }
+.pluggy-lead a,
+.setup-step-copy a {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .pluggy-status {
   padding-top: 8px;
 }

@@ -10,10 +10,10 @@ export function pluggyAuthFailureMessage(
   codeDescription = "",
 ): string {
   if (status === 401 && codeDescription === "CLIENT_SECRET_EXPIRED") {
-    return "O Client Secret venceu. No Passport, em Acesso via API, gere um novo secret e cole aqui. Se a aplicação já estiver no Dashboard, use Gerar novo secret em Aplicações.";
+    return "O Client Secret venceu. No Passport, em Acesso via API, use Gerar novo secret e cole o novo valor aqui. Não use o secret do Dashboard.";
   }
   if (status === 401) {
-    return "A Pluggy não aceitou esses dados. Confira o Client ID e o Client Secret no Passport, em Acesso via API. Se o segredo foi perdido ou venceu, gere outro lá. Quem já usa aplicação no Dashboard gera o secret em Aplicações.";
+    return "A Pluggy não aceitou esses dados. Use o Client ID e o Client Secret do Passport, no diálogo Suas credenciais em Acesso via API. As credenciais do Dashboard não servem. Se o secret foi perdido, em Acesso via API use Gerar novo secret.";
   }
   if (status === 400) {
     return "A Pluggy recusou o formato. Copie o Client ID e o Client Secret de novo.";

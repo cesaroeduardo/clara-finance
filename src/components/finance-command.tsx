@@ -358,11 +358,27 @@ export function FinanceCommandBar({
         id: "action-help",
         section: "Ações",
         label: "Ajuda com Pluggy Passport",
-        keywords: "documentacao suporte passport meu pluggy",
+        keywords:
+          "documentacao suporte passport meu pluggy dashboard client id secret itemid acesso api",
         icon: <Question size={16} />,
         run: () => {
           window.open(
             "https://passport.pluggy.ai/api-guide",
+            "_blank",
+            "noreferrer",
+          );
+          onOpenChange(false);
+        },
+      },
+      {
+        id: "action-passport-support",
+        section: "Ações",
+        label: "Suporte do Pluggy Passport",
+        keywords: "suporte chamado passport ajuda pluggy",
+        icon: <Question size={16} />,
+        run: () => {
+          window.open(
+            "https://passport.pluggy.ai/support",
             "_blank",
             "noreferrer",
           );
