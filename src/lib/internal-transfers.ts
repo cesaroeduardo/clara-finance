@@ -2,11 +2,12 @@ import type Database from "better-sqlite3";
 import { categoryFallback, listCategoryRules } from "./category-rules";
 import {
   categorizeTransaction,
+  cleanTransactionDescription,
   isBillPayment,
   normalizeText,
 } from "./categorize";
 import { transactionKind } from "./transaction-kind";
-import type { Mode, TransactionKind } from "./types";
+import type { CategoryRule, Mode, TransactionKind } from "./types";
 
 const PAIR_WINDOW_DAYS = 3;
 
@@ -166,6 +167,40 @@ export function listHolderDocuments(database: Database.Database, mode: Mode) {
   ).map((row) => row.document);
 }
 
+function matchesCategoryRule(description: string, rule: CategoryRule) {
+  if (!rule.active) return false;
+  const text = normalizeText(cleanTransactionDescription(description || ""));
+  const match = normalizeText(rule.match).trim();
+  if (!match) return false;
+  return rule.operator === "equals"
+    ? text.trim() === match
+    : text.includes(match);
+}
+
+function isIncomeReceipt(row: TransferRow) {
+  if (row.pluggyType === "DEBIT") return false;
+  return row.pluggyType === "CREDIT" || row.kind === "income";
+}
+
+/** Receita que casa com regra de categoria do usuário não vira transferência. */
+export function matchesIncomeCategoryRule(
+  row: {
+    description: string;
+    kind?: TransactionKind;
+    pluggyType?: string | null;
+  },
+  rules: CategoryRule[],
+) {
+  if (row.pluggyType === "DEBIT") return false;
+  if (row.pluggyType !== "CREDIT" && row.kind !== "income") return false;
+  return rules.some((rule) => matchesCategoryRule(row.description, rule));
+}
+
+function protectedFromAutoTransfer(row: TransferRow, rules: CategoryRule[]) {
+  if (row.userCategorized) return true;
+  return isIncomeReceipt(row) && matchesIncomeCategoryRule(row, rules);
+}
+
 function inferHolderDocuments(rows: TransferRow[]) {
   const counts = new Map<string, number>();
   const bump = (value: string | null) => {
@@ -213,11 +248,16 @@ export function reclassifyInternalTransfers(
   const inferred = inferHolderDocuments(rows);
   rememberHolderDocuments(database, mode, inferred);
   const holders = new Set([...storedHolders, ...inferred]);
+  const rules = listCategoryRules(database, mode);
 
   const nextKind = new Map<string, TransactionKind>();
   for (const row of rows) {
     if (row.userCategorized) {
       nextKind.set(row.id, row.kind);
+      continue;
+    }
+    if (protectedFromAutoTransfer(row, rules)) {
+      nextKind.set(row.id, "income");
       continue;
     }
     let kind = baseKind(row);
@@ -253,11 +293,12 @@ export function reclassifyInternalTransfers(
     }
     if (!best) continue;
     usedIn.add(best.id);
-    if (!out.userCategorized) nextKind.set(out.id, "transfer");
-    if (!best.userCategorized) nextKind.set(best.id, "transfer");
+    if (!protectedFromAutoTransfer(out, rules))
+      nextKind.set(out.id, "transfer");
+    if (!protectedFromAutoTransfer(best, rules))
+      nextKind.set(best.id, "transfer");
   }
 
-  const rules = listCategoryRules(database, mode);
   const fallback = categoryFallback(database, mode);
   const update = database.prepare(
     "UPDATE transactions SET kind=?, category=? WHERE id=? AND mode=? AND user_categorized=0",
@@ -269,7 +310,10 @@ export function reclassifyInternalTransfers(
       const kind = nextKind.get(row.id) || row.kind;
       let category = row.category;
       if (kind === "transfer") category = fallback.transferCategory;
-      else if (row.category === fallback.transferCategory)
+      else if (
+        row.category === fallback.transferCategory ||
+        protectedFromAutoTransfer(row, rules)
+      )
         category = categorizeTransaction(
           { description: row.description, kind },
           rules,
