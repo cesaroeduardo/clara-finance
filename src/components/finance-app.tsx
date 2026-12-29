@@ -647,6 +647,7 @@ export function FinanceApp() {
         onCredentialsChanged={() => setRefresh((value) => value + 1)}
         sync={sync}
         syncing={syncing}
+        mutate={mutate}
       />
     ) : view === "clara" ? (
       <ClaraAgentView
@@ -791,7 +792,7 @@ export function FinanceApp() {
                 className={`page-heading${view === "accounts" || view === "categories" || view === "settings" ? " page-heading-organization" : ""}`}
               >
                 <div
-                  className={`page-heading-start${view === "accounts" || view === "categories" ? " organization-menu" : ""}`}
+                  className={`page-heading-start${view === "accounts" || view === "categories" || view === "settings" ? " organization-menu" : ""}`}
                 >
                   {["dashboard", "transactions", "recurring"].includes(view) ? (
                     <PeriodPicker

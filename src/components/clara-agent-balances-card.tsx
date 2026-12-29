@@ -34,7 +34,12 @@ export function ClaraAgentBalancesCard({
         {card.accounts.map((account) => (
           <li key={account.id}>
             <div className="clara-agent-rich-account-mark">
-              <InstitutionLogo institution={account.institution} size={28} />
+              <InstitutionLogo
+                institution={account.institution}
+                hints={[account.name]}
+                size={28}
+                label={account.institution}
+              />
             </div>
             <div className="clara-agent-rich-copy">
               <p className="clara-agent-rich-title">{account.name}</p>

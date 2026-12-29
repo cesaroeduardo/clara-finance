@@ -17,7 +17,6 @@ import {
   ArrowUpRight,
   ArrowsClockwise,
   ArrowsLeftRight,
-  Bank,
   CalendarDots,
   CaretLeft,
   CaretRight,
@@ -110,6 +109,12 @@ import {
   displayInstitution,
   formatAccountLabel,
 } from "@/lib/accounts";
+import { contrastInk } from "@/lib/bank-brands";
+import {
+  creditCardBrand,
+  creditCardLabel,
+  creditCardTheme,
+} from "@/lib/credit-card-theme";
 import { colorForCategory, imageForCategory } from "@/lib/categorize";
 
 import {
@@ -1740,36 +1745,6 @@ function CreditCardsCard({
   );
 }
 
-function creditCardTheme(card: Account) {
-  const text = `${card.institution} ${card.name}`
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLocaleLowerCase("pt-BR")
-    .replace(/[^a-z0-9]+/g, " ");
-  if (
-    text.includes("sicredi") ||
-    text.includes("visa internacional") ||
-    (text.includes("visa") && text.includes("internacional"))
-  )
-    return "sicredi";
-  if (
-    text.includes("ultravioleta") ||
-    text.includes("ultraviolet") ||
-    text.includes("nubank") ||
-    text.includes("nu bank")
-  )
-    return "ultravioleta";
-  return "generic";
-}
-
-function creditCardLabel(card: Account, theme: string) {
-  if (theme === "ultravioleta") return "Nubank Ultravioleta";
-  if (theme === "sicredi") return "Sicredi Visa Internacional";
-  const institution = card.institution.trim();
-  if (!institution || /meupluggy|pluggy/i.test(institution)) return card.name;
-  return `${institution} ${card.name}`.trim();
-}
-
 function CreditCardChip({
   variant = "generic",
 }: {
@@ -2116,15 +2091,23 @@ function CreditCardVisual({
   onSelect: () => void;
 }) {
   const theme = creditCardTheme(card);
+  const brand = creditCardBrand(card);
   const label = creditCardLabel(card, theme);
+  const branded = theme !== "sicredi" && theme !== "ultravioleta" && Boolean(brand);
+  const ink = brand ? contrastInk(brand.color) : "#ffffff";
   return (
     <button
       type="button"
-      className={`home-credit-card theme-${theme} ${active ? "active" : ""}`}
+      className={`home-credit-card theme-${theme}${branded ? " theme-brand" : ""} ${active ? "active" : ""}`}
       style={
-        theme === "generic"
-          ? { background: card.color || "var(--foreground)" }
-          : undefined
+        branded && brand
+          ? {
+              background: `linear-gradient(145deg, ${brand.color} 0%, ${brand.colorAlt || brand.color} 100%)`,
+              color: ink,
+            }
+          : theme === "generic"
+            ? { background: card.color || "var(--foreground)" }
+            : undefined
       }
       onClick={onSelect}
       aria-pressed={active}
@@ -2142,12 +2125,17 @@ function CreditCardVisual({
             <span>internacional</span>
             <VisaMark />
           </div>
+          {card.displayName ? (
+            <span className="home-credit-card-name">{card.displayName}</span>
+          ) : null}
         </>
       ) : theme === "ultravioleta" ? (
         <>
           <CreditCardChip variant="ultravioleta" />
           <span className="home-credit-ultra-brand" aria-hidden="true">
-            <span className="home-credit-ultra-name">Eduardo C Amarante</span>
+            <span className="home-credit-ultra-name">
+              {card.displayName || "Eduardo C Amarante"}
+            </span>
             <NubankLogo id={`nu-logo-${card.id}`} />
           </span>
         </>
@@ -2155,6 +2143,16 @@ function CreditCardVisual({
         <>
           <div className="home-credit-card-top">
             <strong>{label}</strong>
+            {brand ? (
+              <span className="home-credit-card-brand-logo">
+                <InstitutionLogo
+                  institution={brand.name}
+                  hints={[card.institution, card.originalName || card.name]}
+                  size={28}
+                  label={brand.name}
+                />
+              </span>
+            ) : null}
           </div>
           <CreditCardChip variant="generic" />
           <span className="home-credit-card-name">{card.name}</span>
@@ -2700,9 +2698,24 @@ function TransactionTable({
                       className="muted transaction-account-cell"
                       data-label="Conta"
                     >
-                      {account
-                        ? formatAccountLabel(account, data.connections)
-                        : "Manual"}
+                      {account ? (
+                        <span className="account-label-with-logo">
+                          <InstitutionLogo
+                            institution={displayInstitution(
+                              account,
+                              data.connections,
+                            )}
+                            hints={[
+                              account.institution,
+                              account.originalName || account.name,
+                            ]}
+                            size={18}
+                          />
+                          {formatAccountLabel(account, data.connections)}
+                        </span>
+                      ) : (
+                        "Manual"
+                      )}
                     </td>
                   )}
                   <td className="table-date" data-label="Data">
@@ -3307,7 +3320,11 @@ export function InvestmentsView({ data, month, category, openForm }: Props) {
                     color: "var(--foreground)",
                   }}
                 >
-                  <Plant size={21} />
+                  <InstitutionLogo
+                    institution={row.institution}
+                    size={21}
+                    label={row.institution}
+                  />
                 </span>
                 <div>
                   <h3>{row.name}</h3>
@@ -3988,10 +4005,15 @@ export function AccountsView({
                       className="bank-logo"
                       style={{ background: account.color }}
                     >
-                      <InstitutionLogo institution={institution} size={38} />
-                      <span className="bank-logo-fallback">
-                        {institution.slice(0, 2).toLowerCase()}
-                      </span>
+                      <InstitutionLogo
+                        institution={institution}
+                        hints={[
+                          account.institution,
+                          account.originalName || account.name,
+                        ]}
+                        size={38}
+                        label={institution}
+                      />
                     </span>
                     <div>
                       <h3>{institution}</h3>
@@ -3999,7 +4021,7 @@ export function AccountsView({
                         {account.name} ·{" "}
                         {account.type === "CREDIT"
                           ? "Cartão de crédito"
-                          : /poupan/i.test(account.name)
+                          : accountChannelLabel(account) === "Poupança"
                             ? "Poupança"
                             : "Conta"}
                       </p>
@@ -4045,7 +4067,13 @@ export function AccountsView({
               {data.connections.map((connection) => (
                 <div className="connection-item" key={connection.id}>
                   <div>
-                    <Bank size={19} />
+                    <span className="bank-logo connection-logo">
+                      <InstitutionLogo
+                        institution={connection.name}
+                        size={22}
+                        label={connection.name}
+                      />
+                    </span>
                     <h3>{connection.name}</h3>
                     <StatusTag
                       tone={

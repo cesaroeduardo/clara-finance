@@ -1,13 +1,14 @@
 import { AI_CONNECT_ANCHOR, CONNECT_BANKS_ANCHOR } from "@/lib/connect-banks";
 import { MAPPING_SETUP_ANCHOR } from "@/lib/setup-steps";
 
-export const SETTINGS_TABS = ["bancos", "categorias", "ia", "geral"] as const;
+export const SETTINGS_TABS = ["bancos", "categorias", "cartoes", "ia", "geral"] as const;
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export const SETTINGS_TAB_LABELS: Record<SettingsTab, string> = {
   bancos: "Bancos",
   categorias: "Categorias",
+  cartoes: "Cartões",
   ia: "IA",
   geral: "Geral",
 };

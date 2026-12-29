@@ -1,6 +1,8 @@
 "use client";
 
 import { AiConnectPanel } from "./ai-connect";
+import { CardsSettingsSection } from "@/components/cards-settings-section";
+import type { Mutate } from "@/components/finance-form";
 import { ConnectBanksSection } from "./pluggy-setup";
 import { SetupStepList } from "./setup-steps";
 import { FinanceSurface } from "@/components/ui/finance-surface";
@@ -39,6 +41,7 @@ export function SettingsView({
   onCredentialsChanged: () => void;
   sync: () => void;
   syncing: boolean;
+  mutate: Mutate;
 }) {
   const mappingSteps = mappingAndAiSetupSteps.filter(
     (step) => step.id !== "conectar-ia",
@@ -107,6 +110,9 @@ export function SettingsView({
           >
             <AiConnectPanel />
           </FinanceSurface>
+        </TabsContent>
+        <TabsContent value="cartoes" className="settings-tab-panel">
+          <CardsSettingsSection data={data} mutate={mutate} />
         </TabsContent>
         <TabsContent value="geral" className="settings-tab-panel">
           <FinanceSurface

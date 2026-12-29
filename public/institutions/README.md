@@ -1,7 +1,9 @@
 # Logos das instituições
 
-`sicredi.png` é o símbolo colorido RGB original do Sicredi, sem alterações, obtido no [portal oficial da marca](https://marca.sicredi.com.br/logo/).
+Os arquivos desta pasta identificam bancos e instituições nas telas da Clara. O app usa só arquivos locais. Não há busca em CDN na hora de mostrar o logo.
 
-Fonte: [arquivo oficial de versões restritas](https://marca.sicredi.com.br/media/brandplace/filer_public/2024/09/20/04_versoes_restritas_2.zip), caminho `04_VERSOES_RESTRITAS/03_VERSAO_SIMBOLO/RGB/PNG/SIMBOLO_RGB.png`. Consultado em 13/11/2026. A marca pertence ao Sicredi e é usada para identificar a instituição.
+A lista completa, com origem e nota de marca, está em [CREDITS.md](./CREDITS.md).
 
-Os demais (`nubank.png`, `itau.png`, `btg.png`, `xp.png`, `clear.png`) são fallbacks locais do [Logo.dev](https://www.logo.dev/) para o demo/preview sem chave publicável. Regenerar com `node --env-file=.env.local scripts/download-demo-logos.mjs`.
+`sicredi.png` continua sendo o símbolo oficial do [portal da marca Sicredi](https://marca.sicredi.com.br/logo/). O registro atual aponta para `sicredi.svg`, obtido do diretório público do Open Finance.
+
+Os PNG antigos (`nubank.png`, `itau.png`, `btg.png`, `xp.png`, `clear.png`) ficam como arquivos locais já presentes no repositório. Clear ainda usa `clear.png`.
