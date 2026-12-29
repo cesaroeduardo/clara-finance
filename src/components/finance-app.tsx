@@ -54,6 +54,8 @@ import {
 } from "@/lib/clara-chat-session";
 import dynamic from "next/dynamic";
 import type { FormState, Mutate } from "./finance-form";
+import { CategoryRuleSuggestionDialog } from "./category-rule-suggestion-dialog";
+import type { CategoryRuleSuggestion } from "@/lib/category-rule-suggestion";
 const FinanceForm = dynamic(() =>
   import("./finance-form").then((module) => module.FinanceForm),
 );
@@ -214,8 +216,11 @@ export function FinanceApp() {
     [txType, setTxType] = useState("all");
   const month = periodAnchor(period);
   const [form, setForm] = useState<FormState | null>(null),
+    [ruleSuggestion, setRuleSuggestion] =
+      useState<CategoryRuleSuggestion | null>(null),
     [refresh, setRefresh] = useState(0),
     [error, setError] = useState("");
+  const pendingRuleSuggestion = useRef<CategoryRuleSuggestion | null>(null);
   const [categoryView, setCategoryView] = useState<CategoryViewState>({
     view: "categories",
     categoryId: "all",
@@ -450,8 +455,9 @@ export function FinanceApp() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
       setRefresh((v) => v + 1);
-      if (options?.silent) return;
-      toast.success(method === "DELETE" ? "Registro excluído." : "Salvo.");
+      if (!options?.silent)
+        toast.success(method === "DELETE" ? "Registro excluído." : "Salvo.");
+      return result as Record<string, unknown>;
     },
     [mode],
   );
@@ -969,11 +975,52 @@ export function FinanceApp() {
               key={`${form.resource}-${String(form.record?.id || "new")}-${!!form.contribute}`}
               form={form}
               data={data}
-              onClose={() => setForm(null)}
+              onClose={() => {
+                setForm(null);
+                if (pendingRuleSuggestion.current) {
+                  setRuleSuggestion(pendingRuleSuggestion.current);
+                  pendingRuleSuggestion.current = null;
+                }
+              }}
               mutate={mutate}
               onOpenCategoryConfiguration={(categoryId) => {
                 setCategoryView({ view: "configuration", categoryId });
                 navigate("categories");
+              }}
+              onSaved={(result) => {
+                const suggestion = result?.categoryRuleSuggestion;
+                pendingRuleSuggestion.current =
+                  suggestion &&
+                  typeof suggestion === "object" &&
+                  "transactionId" in suggestion
+                    ? (suggestion as CategoryRuleSuggestion)
+                    : null;
+              }}
+            />
+          )}
+          {ruleSuggestion && (
+            <CategoryRuleSuggestionDialog
+              suggestion={ruleSuggestion}
+              onDecline={() => setRuleSuggestion(null)}
+              onConfirm={async () => {
+                const result = await mutate(
+                  "category-rule-apply",
+                  { transactionId: ruleSuggestion.transactionId },
+                  "POST",
+                  { silent: true },
+                );
+                setRuleSuggestion(null);
+                const updated =
+                  result && typeof result.updated === "number"
+                    ? result.updated
+                    : 0;
+                toast.success(
+                  updated === 1
+                    ? "Regra criada. 1 lançamento atualizado."
+                    : updated > 1
+                      ? `Regra criada. ${updated} lançamentos atualizados.`
+                      : "Regra criada.",
+                );
               }}
             />
           )}

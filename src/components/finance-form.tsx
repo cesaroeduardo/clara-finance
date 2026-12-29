@@ -9,6 +9,7 @@ import { prepareGoalCelebration } from "@/lib/goal-celebration";
 import { ArrowRight, Trash } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { categoryFieldOptions } from "@/components/category-mark";
+import { UNCATEGORIZED_CATEGORY } from "@/lib/category-select";
 import { FieldSelect } from "@/components/ui/field-select";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { Input, inputClassName } from "@/components/ui/input";
@@ -51,19 +52,21 @@ export type Mutate = (
   body: Record<string, unknown>,
   method?: string,
   options?: MutateOptions,
-) => Promise<void>;
+) => Promise<Record<string, unknown> | void>;
 export function FinanceForm({
   form,
   data,
   onClose,
   mutate,
   onOpenCategoryConfiguration,
+  onSaved,
 }: {
   form: FormState;
   data: FinanceData;
   onClose: () => void;
   mutate: Mutate;
   onOpenCategoryConfiguration: (categoryId: string) => void;
+  onSaved?: (result: Record<string, unknown> | void) => void;
 }) {
   const row = form.record;
   const planMonth =
@@ -113,7 +116,7 @@ export function FinanceForm({
       <FieldSelect
         id="category"
         name="category"
-        defaultValue={String(row?.category || "Sem categoria")}
+        defaultValue={String(row?.category || UNCATEGORIZED_CATEGORY)}
         required
         options={categoryFieldOptions(categorySuggestions, {
           includeAll: false,
@@ -212,13 +215,14 @@ export function FinanceForm({
           })
         : undefined;
     try {
-      await mutate(
+      const result = await mutate(
         form.resource,
         body,
         form.resource === "plan" || row ? "PATCH" : "POST",
         celebrate ? { silent: true } : undefined,
       );
       celebrate?.(true);
+      onSaved?.(result);
       close();
     } catch (err) {
       celebrate?.(false);

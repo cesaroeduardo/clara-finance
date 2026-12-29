@@ -19,11 +19,16 @@ import {
 import { categoryFallback, listCategoryRules } from "@/lib/category-rules";
 import { normalizeMatchKey } from "@/lib/recurring";
 import { manageCategoryRule } from "@/lib/manage-category-rules";
+import {
+  applySuggestedCategoryRule,
+  suggestCategoryRule,
+} from "@/lib/category-rule-suggest";
 type Context = { params: Promise<{ resource: string }> };
 const resources = [
   "transactions",
   "categories",
   "category-rules",
+  "category-rule-apply",
   "goals",
   "investments",
   "connections",
@@ -48,6 +53,16 @@ async function handle(request: NextRequest, context: Context) {
           status: request.method === "POST" ? 201 : 200,
         },
       );
+    if (resource === "category-rule-apply") {
+      if (request.method !== "POST")
+        throw new AppError("Use POST para criar a regra.");
+      if (typeof body.transactionId !== "string" || !body.transactionId)
+        throw new AppError("Informe o lançamento.");
+      return NextResponse.json(
+        applySuggestedCategoryRule(database, mode, body.transactionId),
+        { status: 201 },
+      );
+    }
     if (resource === "plan") {
       if (request.method === "DELETE")
         throw new AppError("O planejamento não pode ser excluído.");
@@ -177,9 +192,10 @@ async function handle(request: NextRequest, context: Context) {
           .get(row.accountId, mode, existing?.source === "pluggy" ? 1 : 0)
       )
         throw new AppError("Conta inválida.");
+      const previousCategory = existing ? String(existing.category) : null;
+      let category = row.category;
       if (existing?.source === "pluggy") {
         const fallback = categoryFallback(database, mode);
-        let category = row.category;
         if (row.kind === "transfer" && category === "Sem categoria")
           category = fallback.transferCategory;
         if (row.kind !== "transfer" && category === fallback.transferCategory)
@@ -191,15 +207,18 @@ async function handle(request: NextRequest, context: Context) {
             listCategoryRules(database, mode),
             fallback,
           ).category;
+      }
+      const categoryChanged = !existing || previousCategory !== category;
+      if (existing?.source === "pluggy")
         database
           .prepare(
             "UPDATE transactions SET category=?,kind=?,user_categorized=1 WHERE id=? AND mode=?",
           )
           .run(category, row.kind, id, mode);
-      } else if (existing)
+      else if (existing)
         database
           .prepare(
-            "UPDATE transactions SET description=?,amount=?,kind=?,date=?,status=?,category=?,account_id=? WHERE id=? AND mode=?",
+            "UPDATE transactions SET description=?,amount=?,kind=?,date=?,status=?,category=?,account_id=?,user_categorized=CASE WHEN ? THEN 1 ELSE user_categorized END WHERE id=? AND mode=?",
           )
           .run(
             row.description,
@@ -207,16 +226,16 @@ async function handle(request: NextRequest, context: Context) {
             row.kind,
             row.date,
             row.status,
-
             row.category,
             row.accountId,
+            categoryChanged ? 1 : 0,
             id,
             mode,
           );
       else
         database
           .prepare(
-            "INSERT INTO transactions(id,mode,description,amount,kind,date,status,category,account_id) VALUES(?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO transactions(id,mode,description,amount,kind,date,status,category,account_id,user_categorized) VALUES(?,?,?,?,?,?,?,?,?,?)",
           )
           .run(
             id,
@@ -226,10 +245,18 @@ async function handle(request: NextRequest, context: Context) {
             row.kind,
             row.date,
             row.status,
-
             row.category,
             row.accountId,
+            row.category === "Sem categoria" ? 0 : 1,
           );
+      const categoryRuleSuggestion =
+        categoryChanged && category === row.category
+          ? suggestCategoryRule(database, mode, id, { previousCategory })
+          : null;
+      return NextResponse.json(
+        { ok: true, id, categoryRuleSuggestion },
+        { status: existing ? 200 : 201 },
+      );
     } else if (resource === "categories") {
       const row = categorySchema.parse(body);
       const duplicate = database
