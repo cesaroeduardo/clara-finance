@@ -6,9 +6,15 @@ test("configurações mostram o seletor Conectar IA", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Configurações" }),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Conectar bancos" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Conectar IA" })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Conectar IA" })).toBeVisible();
+  await expect(page).toHaveURL(/tab=geral/);
+  await page.getByRole("tab", { name: "IA", exact: true }).click();
+  await expect(page).toHaveURL(/tab=ia/);
+  await expect(
+    page.getByRole("heading", { name: "Conectar IA" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("combobox", { name: "Conectar IA" }),
+  ).toBeVisible();
   await expect(
     page.getByText("Conectar uma IA serve para mapear categorias"),
   ).toBeVisible();

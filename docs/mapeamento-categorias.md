@@ -2,11 +2,11 @@
 
 A Clara guarda tudo no SQLite deste computador. Não há sync de categorias com a nuvem.
 
-Os passos estão em Organização, Configurações. O botão Como funciona, em Categorias, abre essa aba. Na primeira execução, se não houver conta nem conexão pessoal, o app abre Configurações na seção Conectar bancos.
+Os passos estão em Organização, Configurações, na aba Categorias. O botão Como funciona, em Categorias, abre essa aba. Na primeira execução, se não houver conta nem conexão pessoal, o app abre Configurações na aba Bancos.
 
 ## Integração com a configuração inicial
 
-Os passos de mapeamento e de IA estão em `mappingAndAiSetupSteps`, em `src/lib/setup-steps.ts`. Cada item tem `id`, `title` e `paragraphs`. Configurações concatena esse array depois dos passos de bancos e renderiza o mapeamento com `SetupStepList`. A conexão da IA fica na seção Conectar IA, com o seletor e o status de cada provedor. Categorias só aponta para Configurações. Não há segunda cópia do passo a passo.
+Os passos de mapeamento e de IA estão em `mappingAndAiSetupSteps`, em `src/lib/setup-steps.ts`. Cada item tem `id`, `title` e `paragraphs`. A aba Categorias renderiza o mapeamento com `SetupStepList`. A conexão da IA fica na aba IA, com o seletor e o status de cada provedor. Categorias só aponta para Configurações. Não há segunda cópia do passo a passo.
 
 ## O que são as categorias
 
@@ -47,7 +47,7 @@ Se um deles aparecer como despesa, abra o lançamento e mude o tipo.
 
 ## Conectar uma IA
 
-A Clara não guarda token de plano. Em Configurações, Conectar IA detecta as CLIs instaladas e logadas e deixa escolher a padrão. A conversa e o assistente executam essa CLI neste computador, em modo não interativo, e passam o MCP local.
+A Clara não guarda token de plano. Em Configurações, a aba IA detecta as CLIs instaladas e logadas e deixa escolher a padrão. A conversa e o assistente executam essa CLI neste computador, em modo não interativo, e passam o MCP local.
 
 O uso conta no limite do plano. O login fica na CLI, não na Clara. Os dados enviados vão para o provedor escolhido, na nuvem.
 

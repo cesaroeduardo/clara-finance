@@ -8,6 +8,11 @@ test("categorias abrem o mapeamento em configurações", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Configurações" }),
   ).toBeVisible();
+  await expect(page).toHaveURL(/tab=categorias/);
+  await expect(page.getByRole("tab", { name: "Categorias" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   await expect(page.getByRole("heading", { name: "Mapeamento" })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Categorias de despesa" }),
@@ -24,11 +29,28 @@ test("categorias abrem o mapeamento em configurações", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Transferências entre contas" }),
   ).toBeVisible();
+  await expect(page.getByText("não entram no total de despesas")).toBeVisible();
+  await page.getByRole("tab", { name: "IA", exact: true }).click();
+  await expect(page).toHaveURL(/tab=ia/);
   await expect(
-    page.getByText("não entram no total de despesas"),
+    page.getByRole("heading", { name: "Conectar IA" }),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Conectar IA" })).toBeVisible();
   await expect(
     page.getByRole("combobox", { name: "Conectar IA" }),
   ).toBeVisible();
+});
+
+test("as abas de configurações mudam com o teclado", async ({ page }) => {
+  await page.goto("/?tab=bancos");
+  await expect(
+    page.getByRole("heading", { name: "Configurações" }),
+  ).toBeVisible();
+  await page.getByRole("tab", { name: "Bancos" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Categorias" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page).toHaveURL(/tab=categorias/);
+  await expect(page.getByRole("heading", { name: "Mapeamento" })).toBeVisible();
 });

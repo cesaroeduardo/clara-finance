@@ -22,6 +22,7 @@ export type ClaraDesktopBridge = {
     clientSecret: string;
   }): Promise<ClaraPluggySaveResult>;
   clearPluggyCredentials(): Promise<{ ok: true }>;
+  githubStars(): Promise<number | null>;
   setWindowTheme(
     theme: ClaraDesktopTheme,
     source: ClaraDesktopThemeSource,
@@ -38,6 +39,7 @@ const api: ClaraDesktopBridge = {
   pluggyStatus: () => ipcRenderer.invoke("clara:pluggy-status"),
   savePluggyCredentials: (input) => ipcRenderer.invoke("clara:pluggy-save", input),
   clearPluggyCredentials: () => ipcRenderer.invoke("clara:pluggy-clear"),
+  githubStars: () => ipcRenderer.invoke("clara:github-stars"),
   setWindowTheme: (theme, source) =>
     ipcRenderer.invoke("clara:set-window-theme", theme, source),
 };

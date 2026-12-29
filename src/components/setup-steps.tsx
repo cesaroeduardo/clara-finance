@@ -1,10 +1,8 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import {
-  MAPPING_SETUP_ANCHOR,
-  type SetupStep,
-} from "@/lib/setup-steps";
+import { Tag } from "@/components/icons";
+import { SettingsShortcut } from "./settings-shortcut";
+import { MAPPING_SETUP_ANCHOR, type SetupStep } from "@/lib/setup-steps";
 import { scrollToSettingsSection } from "@/lib/connect-banks";
 
 export function scrollToMappingSetup() {
@@ -41,11 +39,12 @@ export function SetupStepList({
 
 export function MappingSetupShortcut({ onOpen }: { onOpen: () => void }) {
   return (
-    <div className="connect-banks-shortcut">
-      <p>O mapeamento e a conexão da IA ficam em Configurações.</p>
-      <Button type="button" size="sm" variant="secondary" onClick={onOpen}>
-        Abrir configurações
-      </Button>
-    </div>
+    <SettingsShortcut
+      className="mapping-setup-shortcut"
+      icon={Tag}
+      title="O mapeamento e a conexão da IA ficam em Configurações."
+      actionLabel="Abrir configurações"
+      onOpen={onOpen}
+    />
   );
 }

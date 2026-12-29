@@ -4,6 +4,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FinanceSurface } from "@/components/ui/finance-surface";
 import { ShellHeader } from "@/components/ui/surface";
+import { SettingsShortcut } from "./settings-shortcut";
 import { ArrowSquareOut, Check, Plugs } from "@/components/icons";
 import {
   CONNECT_BANKS_ANCHOR,
@@ -94,9 +95,7 @@ function storageNote(access: Access) {
 async function readAccess(): Promise<Access> {
   const desktop = window.claraDesktop;
   const [local, remote] = await Promise.all([
-    desktop
-      ? desktop.pluggyStatus().catch(() => null)
-      : Promise.resolve(null),
+    desktop ? desktop.pluggyStatus().catch(() => null) : Promise.resolve(null),
     fetch("/api/pluggy/credentials", { cache: "no-store" })
       .then(async (response) => (response.ok ? response.json() : null))
       .catch(() => null),
@@ -109,7 +108,9 @@ async function readAccess(): Promise<Access> {
       : "none";
   const desktopOn = Boolean(local?.configured);
   const storage: Storage =
-    local?.storage === "safe" || local?.storage === "file" ? local.storage : "none";
+    local?.storage === "safe" || local?.storage === "file"
+      ? local.storage
+      : "none";
   return {
     configured: desktopOn || Boolean(remote?.configured),
     source: desktopOn ? "desktop" : source,
@@ -166,9 +167,7 @@ function stepBody(id: string): ReactNode {
 function stepLinks(id: string) {
   if (id === "passport-account" || id === "connect-bank") {
     return (
-      <div className="pluggy-links">
-        {externalLink(PASSPORT, "Passport")}
-      </div>
+      <div className="pluggy-links">{externalLink(PASSPORT, "Passport")}</div>
     );
   }
   if (id === "api-access") {
@@ -295,9 +294,7 @@ export function ConnectBanksSection({
       onCredentialsChanged();
     } catch (caught) {
       setError(
-        caught instanceof Error
-          ? caught.message
-          : "Não foi possível salvar.",
+        caught instanceof Error ? caught.message : "Não foi possível salvar.",
       );
     } finally {
       setBusy(false);
@@ -384,7 +381,11 @@ export function ConnectBanksSection({
               className={`setup-step${done || syncDone ? " is-done" : ""}`}
             >
               <span className="setup-step-index" aria-hidden="true">
-                {done || syncDone ? <Check size={12} weight="bold" /> : index + 1}
+                {done || syncDone ? (
+                  <Check size={12} weight="bold" />
+                ) : (
+                  index + 1
+                )}
               </span>
               <div className="setup-step-body">
                 <div className="setup-step-copy">
@@ -441,7 +442,7 @@ export function ConnectBanksSection({
               name="pluggy-client-id"
               value={clientId}
               onChange={(event) => setClientId(event.target.value)}
-              placeholder="Passport, Acesso via API, Suas credenciais"
+              placeholder="Cole o Client ID"
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
@@ -457,7 +458,7 @@ export function ConnectBanksSection({
               type="password"
               value={clientSecret}
               onChange={(event) => setClientSecret(event.target.value)}
-              placeholder="Passport, Acesso via API, Suas credenciais"
+              placeholder="Cole o Client Secret"
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
@@ -495,8 +496,8 @@ export function ConnectBanksSection({
         </p>
         <p>
           O Dashboard só vale se você já tem aplicação de desenvolvedor ou
-          integração empresarial. Nesse caso, a autorização MeuPluggy dura 1
-          ano e se renova em Aplicações, app, Demo, Conectar Conta, MeuPluggy.
+          integração empresarial. Nesse caso, a autorização MeuPluggy dura 1 ano
+          e se renova em Aplicações, app, Demo, Conectar Conta, MeuPluggy.
         </p>
         <div className="pluggy-links">
           {externalLink(DASHBOARD, "Dashboard")}
@@ -511,12 +512,21 @@ export function ConnectBanksSection({
       ) : null}
       <div className="pluggy-actions pluggy-footer">
         {configured && canPaste && !showForm ? (
-          <Button type="button" variant="secondary" onClick={() => setEditing(true)}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setEditing(true)}
+          >
             Trocar credenciais
           </Button>
         ) : null}
         {access && (access.source === "desktop" || access.source === "file") ? (
-          <Button type="button" variant="ghost" disabled={busy} onClick={clearSaved}>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={busy}
+            onClick={clearSaved}
+          >
             Apagar credenciais salvas
           </Button>
         ) : null}
@@ -532,11 +542,11 @@ export function ConnectBanksSection({
 
 export function ConnectBanksShortcut({ onOpen }: { onOpen: () => void }) {
   return (
-    <div className="connect-banks-shortcut">
-      <p>Conecte o banco em Configurações.</p>
-      <Button type="button" size="sm" variant="secondary" onClick={onOpen}>
-        Conectar bancos
-      </Button>
-    </div>
+    <SettingsShortcut
+      icon={Plugs}
+      title="Conecte o banco em Configurações."
+      actionLabel="Conectar bancos"
+      onOpen={onOpen}
+    />
   );
 }
