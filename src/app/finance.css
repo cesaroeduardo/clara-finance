@@ -2827,6 +2827,97 @@ h1 {
   line-height: 1.8;
   margin-top: 2px;
 }
+.mapping-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+}
+.mapping-setup h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 560;
+}
+.mapping-setup .setup-step-copy .ai-connect {
+  margin-top: 10px;
+}
+.ai-connect {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ai-connect-lead,
+.settings-view p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ai-connect-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-connect-option {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.ai-connect-option span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ai-connect-option strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.ai-connect-option small,
+.ai-connect-option code {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ai-connect-option code,
+.settings-view pre {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--foreground);
+  white-space: pre-wrap;
+}
+.ai-connect-error {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 12px;
+}
+.ai-connect-compact .ai-connect-lead {
+  font-size: 12px;
+}
+.settings-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+}
+.settings-view h1,
+.settings-view h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.settings-view h2 {
+  margin-top: 8px;
+  font-size: 14px;
+}
+.settings-view pre {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
 .form-field {
   display: flex;
   flex-direction: column;

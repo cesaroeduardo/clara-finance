@@ -21,6 +21,7 @@ import {
   Moon,
   Plant,
   Plus,
+  Gauge,
   GithubLogo,
   SquaresFour,
   Sun,
@@ -41,6 +42,8 @@ import {
 import { ClaraMark } from "./clara-mark";
 import { ClaraType } from "./clara-type";
 import { ClaraAgentFloat } from "./clara-agent-float";
+import { scrollToMappingSetup } from "./setup-steps";
+import { SettingsView } from "./settings-view";
 import { ClaraAgentView } from "./clara-agent-view";
 import { ClaraAgentVoiceOverlay } from "./clara-agent-voice-overlay";
 import {
@@ -109,6 +112,7 @@ export type View =
   | "goals"
   | "categories"
   | "accounts"
+  | "settings"
   | "clara";
 const navigationSections = [
   {
@@ -129,6 +133,7 @@ const navigationSections = [
     items: [
       { id: "accounts", label: "Contas", icon: Bank },
       { id: "categories", label: "Categorias", icon: Tag },
+      { id: "settings", label: "Configurações", icon: Gauge },
     ],
   },
 ] as const;
@@ -533,6 +538,8 @@ export function FinanceApp() {
         onCategoryViewChange={setCategoryView}
         createRuleKey={categoryRuleCreateKey}
       />
+    ) : view === "settings" ? (
+      <SettingsView />
     ) : view === "clara" ? (
       <ClaraAgentView
         data={props.data}
@@ -676,7 +683,7 @@ export function FinanceApp() {
             >
               {view !== "clara" ? (
               <div
-                className={`page-heading${view === "accounts" || view === "categories" ? " page-heading-organization" : ""}`}
+                className={`page-heading${view === "accounts" || view === "categories" || view === "settings" ? " page-heading-organization" : ""}`}
               >
                 <div
                   className={`page-heading-start${view === "accounts" || view === "categories" ? " organization-menu" : ""}`}
@@ -689,7 +696,7 @@ export function FinanceApp() {
                       onShift={changeMonth}
                     />
                   ) : null}
-                  {view !== "accounts" && view !== "categories" && (
+                  {view !== "accounts" && view !== "categories" && view !== "settings" && (
                     <div className="category-filter">
                       <FieldSelect
                         aria-label="Filtrar por categoria"
@@ -712,6 +719,7 @@ export function FinanceApp() {
                     onAddRule={() =>
                       setCategoryRuleCreateKey((key) => key + 1)
                     }
+                    onOpenGuide={scrollToMappingSetup}
                     leadingAction={
                       mode === "demo" ? (
                         <DemoStatusTag onClick={() => navigate("accounts")} />
@@ -744,6 +752,7 @@ export function FinanceApp() {
                 )}
                 {view !== "accounts" &&
                   view !== "categories" &&
+                  view !== "settings" &&
                   view !== "goals" && (
                     <div className="page-heading-actions">
                       {mode === "demo" ? (

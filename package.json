@@ -13,6 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "db:backup": "node --env-file-if-exists=.env.local scripts/backup.cjs",
+    "map": "tsx scripts/clara-map.ts",
+    "mcp": "tsx scripts/clara-mcp.ts",
     "test:e2e": "playwright test",
     "format": "prettier --write src tests scripts docs *.ts *.mjs *.json *.md",
     "security:check": "node scripts/check-private-data.cjs --all",

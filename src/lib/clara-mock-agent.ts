@@ -66,6 +66,7 @@ export type ClaraView =
   | "goals"
   | "categories"
   | "accounts"
+  | "settings"
   | "clara";
 
 export type ClaraSuggestion = {
@@ -260,6 +261,8 @@ function viewLabel(view: ClaraView) {
       return "Categorias";
     case "accounts":
       return "Contas";
+    case "settings":
+      return "Configurações";
     case "clara":
       return "Agente";
   }

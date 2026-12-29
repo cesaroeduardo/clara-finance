@@ -26,6 +26,90 @@ function nextId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+async function readSelectedProvider() {
+  try {
+    const response = await fetch("/api/clara/ai?mode=personal", {
+      cache: "no-store",
+    });
+    if (!response.ok) return "mock";
+    const body = (await response.json()) as { selected?: string };
+    return body.selected || "mock";
+  } catch {
+    return "mock";
+  }
+}
+
+async function streamProviderReply(input: {
+  message: string;
+  mode: FinanceData["mode"];
+  history: ClaraChatMessage[];
+}) {
+  const assistantId = nextId();
+  appendClaraChatMessages({
+    id: assistantId,
+    role: "assistant",
+    text: "",
+  });
+  const response = await fetch(`/api/clara/chat?mode=${input.mode}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message: input.message,
+      history: input.history
+        .filter((row) => row.role === "user" || row.role === "assistant")
+        .map((row) => ({ role: row.role, text: row.text })),
+    }),
+  });
+  if (!response.ok || !response.body) {
+    const body = (await response.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    const text =
+      body?.error ||
+      "Não consegui falar com a CLI agora. Confira o login em Configurações.";
+    setClaraChatMessages(
+      getClaraAgentStore().messages.map((row) =>
+        row.id === assistantId ? { ...row, text } : row,
+      ),
+    );
+    return text;
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let reply = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const event = JSON.parse(line) as { type?: string; text?: string };
+      if (event.type === "text" && event.text) reply += event.text;
+      if (event.type === "done" && event.text) reply = event.text;
+      if (event.type === "error" && event.text)
+        reply = event.text.replaceAll("—", ",");
+      setClaraChatMessages(
+        getClaraAgentStore().messages.map((row) =>
+          row.id === assistantId ? { ...row, text: reply } : row,
+        ),
+      );
+    }
+  }
+  if (!reply) {
+    reply =
+      "A CLI não devolveu texto. Confira o login em Configurações, meu bem.";
+    setClaraChatMessages(
+      getClaraAgentStore().messages.map((row) =>
+        row.id === assistantId ? { ...row, text: reply } : row,
+      ),
+    );
+  }
+  return reply;
+}
+
 /** After UI SDK nav, put keyboard focus back on the PiP composer. */
 function focusClaraPipComposer() {
   if (typeof document === "undefined") return;
@@ -122,6 +206,15 @@ export function useClaraAgentChat({
       appendClaraChatMessages(userMessage);
       setClaraPending(true);
       try {
+        const selected = await readSelectedProvider();
+        if (selected !== "mock") {
+          const reply = await streamProviderReply({
+            message: text,
+            mode: data.mode,
+            history: getClaraAgentStore().messages,
+          });
+          return reply;
+        }
         const result = await runClaraMock({
           message: text,
           data,

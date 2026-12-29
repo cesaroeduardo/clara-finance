@@ -1,0 +1,258 @@
+import { db } from "../src/lib/db";
+import {
+  applyCategoryRules,
+  createMappingRule,
+  listCategories,
+  listRules,
+  listTransactions,
+  setTransactionCategory,
+} from "../src/lib/category-mapping";
+import { CLARA_MCP_TOOLS } from "../src/lib/clara-mcp-tools";
+import { resolveDatabasePath } from "../src/lib/database-path";
+
+process.env.DATABASE_PATH = resolveDatabasePath();
+
+type JsonRpc = {
+  jsonrpc?: string;
+  id?: string | number | null;
+  method?: string;
+  params?: Record<string, unknown>;
+};
+
+const tools = [
+  {
+    name: "list_transactions",
+    description:
+      "Lista lançamentos locais. Pode filtrar por texto da descrição. Não apaga lançamentos.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: { type: "string", enum: ["personal", "demo"] },
+        limit: { type: "number" },
+        query: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "list_categories",
+    description:
+      "Lista as categorias locais da Clara. Os dados ficam neste computador.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: { type: "string", enum: ["personal", "demo"] },
+      },
+    },
+  },
+  {
+    name: "list_rules",
+    description: "Lista as regras de classificação salvas no banco local.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: { type: "string", enum: ["personal", "demo"] },
+      },
+    },
+  },
+  {
+    name: "list_uncategorized_transactions",
+    description:
+      "Lista lançamentos em Sem categoria. Não envia dados para a nuvem.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: { type: "string", enum: ["personal", "demo"] },
+        limit: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "apply_category_rules",
+    description:
+      "Aplica as regras atuais aos lançamentos ainda em Sem categoria e não editados à mão.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: { type: "string", enum: ["personal", "demo"] },
+      },
+    },
+  },
+  {
+    name: "set_transaction_category",
+    description:
+      "Define a categoria de um lançamento e marca a escolha como manual.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string" },
+        category: { type: "string" },
+        mode: { type: "string", enum: ["personal", "demo"] },
+      },
+      required: ["id", "category"],
+    },
+  },
+  {
+    name: "create_category_rule",
+    description:
+      "Cria uma regra local e aplica as regras aos lançamentos sem categoria.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        match: { type: "string" },
+        category: { type: "string" },
+        operator: { type: "string", enum: ["contains", "equals"] },
+        priority: { type: "number" },
+        mode: { type: "string", enum: ["personal", "demo"] },
+      },
+      required: ["match", "category"],
+    },
+  },
+];
+
+function send(message: unknown) {
+  const json = JSON.stringify(message);
+  const payload = Buffer.from(json, "utf8");
+  process.stdout.write(`Content-Length: ${payload.length}\r\n\r\n`);
+  process.stdout.write(payload);
+}
+
+function result(id: JsonRpc["id"], value: unknown) {
+  send({ jsonrpc: "2.0", id, result: value });
+}
+
+function fail(id: JsonRpc["id"], message: string) {
+  send({
+    jsonrpc: "2.0",
+    id,
+    error: { code: -32000, message },
+  });
+}
+
+function textResult(value: unknown) {
+  return {
+    content: [{ type: "text", text: JSON.stringify(value, null, 2) }],
+  };
+}
+
+function callTool(name: string, args: Record<string, unknown>) {
+  const database = db();
+  const mode = typeof args.mode === "string" ? args.mode : undefined;
+  if (!CLARA_MCP_TOOLS.includes(name as (typeof CLARA_MCP_TOOLS)[number]))
+    throw new Error("Ferramenta desconhecida.");
+  if (name === "list_transactions")
+    return listTransactions(database, {
+      mode,
+      limit: typeof args.limit === "number" ? args.limit : undefined,
+      query: typeof args.query === "string" ? args.query : undefined,
+    });
+  if (name === "list_categories") return listCategories(database, mode);
+  if (name === "list_rules") return listRules(database, mode);
+  if (name === "list_uncategorized_transactions")
+    return listTransactions(database, {
+      mode,
+      limit: typeof args.limit === "number" ? args.limit : undefined,
+      uncategorizedOnly: true,
+    });
+  if (name === "apply_category_rules")
+    return applyCategoryRules(database, mode);
+  if (name === "set_transaction_category")
+    return setTransactionCategory(database, {
+      id: String(args.id || ""),
+      category: String(args.category || ""),
+      mode,
+    });
+  if (name === "create_category_rule")
+    return createMappingRule(database, {
+      match: String(args.match || ""),
+      category: String(args.category || ""),
+      operator: args.operator === "equals" ? "equals" : "contains",
+      priority: typeof args.priority === "number" ? args.priority : undefined,
+      mode,
+    });
+  throw new Error("Ferramenta desconhecida.");
+}
+
+function handle(message: JsonRpc) {
+  if (!message.method) return;
+  if (message.method === "initialize") {
+    result(message.id, {
+      protocolVersion: "2024-11-05",
+      capabilities: { tools: {} },
+      serverInfo: { name: "clara-finance-local", version: "0.1.0" },
+    });
+    return;
+  }
+  if (message.method === "notifications/initialized") return;
+  if (message.method === "tools/list") {
+    result(message.id, { tools });
+    return;
+  }
+  if (message.method === "tools/call") {
+    const params = message.params || {};
+    const name = String(params.name || "");
+    const args =
+      params.arguments && typeof params.arguments === "object"
+        ? (params.arguments as Record<string, unknown>)
+        : {};
+    try {
+      result(message.id, textResult(callTool(name, args)));
+    } catch (error) {
+      result(message.id, {
+        isError: true,
+        content: [
+          {
+            type: "text",
+            text:
+              error instanceof Error
+                ? error.message
+                : "Não foi possível concluir.",
+          },
+        ],
+      });
+    }
+    return;
+  }
+  if (message.method === "ping") {
+    result(message.id, {});
+    return;
+  }
+  if (message.id !== undefined)
+    fail(message.id, `Método não suportado: ${message.method}`);
+}
+
+let buffer = Buffer.alloc(0);
+process.stdin.on("data", (chunk) => {
+  buffer = Buffer.concat([buffer, chunk]);
+  while (true) {
+    const headerEnd = buffer.indexOf("\r\n\r\n");
+    if (headerEnd === -1) {
+      const newline = buffer.indexOf("\n");
+      if (newline === -1) return;
+      const line = buffer.subarray(0, newline).toString("utf8").trim();
+      buffer = buffer.subarray(newline + 1);
+      if (!line) continue;
+      try {
+        handle(JSON.parse(line) as JsonRpc);
+      } catch {
+        fail(null, "JSON inválido.");
+      }
+      continue;
+    }
+    const header = buffer.subarray(0, headerEnd).toString("utf8");
+    const match = /Content-Length:\s*(\d+)/i.exec(header);
+    if (!match) {
+      buffer = buffer.subarray(headerEnd + 4);
+      continue;
+    }
+    const length = Number(match[1]);
+    const start = headerEnd + 4;
+    if (buffer.length < start + length) return;
+    const body = buffer.subarray(start, start + length).toString("utf8");
+    buffer = buffer.subarray(start + length);
+    try {
+      handle(JSON.parse(body) as JsonRpc);
+    } catch {
+      fail(null, "JSON inválido.");
+    }
+  }
+});

@@ -17,7 +17,7 @@ O Open Finance entrou pela Pluggy, no fluxo Meu Pluggy, para que eu/você não t
 
 O layout é minimalista: pouco ruído, hierarquia clara, tipografia sóbria e superfície limpa. Zero slop. Não é um app de banco genérico. É uma ferramenta que dá vontade de abrir todo dia, complexa o suficiente para o trabalho e clara o suficiente para não cansar.
 
-A Clara é uma personagem inspirada na minha vó Clarinda: direta, amorosa e conselheira. O chat não é um chatbot genérico colado na lateral. É uma superfície de leitura e ação financeira, com cards ricos, navegação por linguagem natural e ações simples. Hoje o cérebro é um mock determinístico sobre os dados locais.
+A Clara é uma personagem inspirada na minha vó Clarinda: direta, amorosa e conselheira. O chat não é um chatbot genérico colado na lateral. É uma superfície de leitura e ação financeira, com cards ricos, navegação por linguagem natural e ações simples. Sem CLI de plano selecionada, o cérebro continua o mock determinístico sobre os dados locais. Com uma CLI logada, a conversa usa esse plano e o MCP local da Clara.
 
 Texto completo em: [Mais um app de finanças, só que bonito](https://mamaevireidev.com.br/ateneu/mais-um-app-de-financas-so-que-bonito-cf2eb2).
 
@@ -39,6 +39,9 @@ Agente com componentes agênticos.
 
 - Dashboard com resultado mensal, entradas, saídas, fluxo acumulado e gráficos
 - Lançamentos manuais, categorias personalizadas e regras de classificação automática
+- Passos de categorias, regras, transferências e conexão com IA em Organização, Categorias
+- Conversa e assistente pela CLI do plano já logado (Claude Code, Codex, Gemini ou Cursor), sem a Clara guardar token
+- CLI e servidor MCP locais para revisar e mapear categorias
 - Integração opcional com Meu Pluggy para importar contas, transações e investimentos
 - Metas com valor desejado, prazo e acompanhamento de progresso
 - Modo de demonstração com dados fictícios (isolado dos seus dados pessoais)
@@ -52,6 +55,7 @@ Agente com componentes agênticos.
 ### Instalação rápida
 
 **Windows:**
+
 ```powershell
 git clone https://github.com/cesaroeduardo/clara-finance.git
 cd clara-finance
@@ -60,6 +64,7 @@ npm run dev
 ```
 
 **macOS:**
+
 ```bash
 git clone https://github.com/cesaroeduardo/clara-finance.git
 cd clara-finance
@@ -69,6 +74,7 @@ npm run dev
 ```
 
 **Manual (se Node e toolchain já estiverem instalados):**
+
 ```bash
 git clone https://github.com/cesaroeduardo/clara-finance.git
 cd clara-finance
@@ -76,13 +82,50 @@ npm ci
 npm run dev
 ```
 
-Abra http://127.0.0.1:3000 no navegador.
+Abra http://127.0.0.1:3000 no navegador. Em Organização, Categorias, a seção Mapeamento e IA explica as categorias, as regras e como conectar uma IA. O app desktop abre a mesma tela.
+
+### Categorias e mapeamento
+
+As despesas são organizadas por categorias. Não há um segundo nível de grupos.
+
+1. Na importação, a categoria inicial sai das regras locais aplicadas à descrição. Sem regra, a despesa fica em Sem categoria. A categoria enviada pelo banco não é usada.
+2. Para corrigir, edite o lançamento. Para repetir, crie uma regra em Categorias, Configuração.
+3. Regras novas valem na próxima importação para lançamentos novos e para os que ainda estão em Sem categoria. Classificações já feitas são mantidas.
+4. Transferência entre contas suas, pagamento de fatura, aplicação e resgate não entram no total de despesas.
+
+O guia completo está em [docs/mapeamento-categorias.md](docs/mapeamento-categorias.md).
+
+### Conectar uma IA
+
+Em Configurações, ou em Categorias, seção Mapeamento e IA, use Conectar IA. A Clara detecta se `claude`, `codex`, `gemini` e `cursor-agent` estão instaladas e logadas. Ela não guarda token de plano. O login fica na CLI. O uso conta no limite do plano. Os dados enviados vão para o provedor escolhido, na nuvem.
+
+A conversa e o assistente usam a CLI escolhida, em modo não interativo, e passam o MCP local da Clara. Sem CLI selecionada, continua o assistente local. Não havia opção de chave de API neste app.
+
+Comandos de login:
+
+```bash
+claude auth login
+codex login
+gemini
+cursor-agent login
+```
+
+Caminho inverso: cadastre o MCP da Clara no Claude Desktop, no ChatGPT ou no Cursor com `npm run mcp` e a pasta do projeto. Passo a passo em [docs/mapeamento-categorias.md](docs/mapeamento-categorias.md).
+
+Para mapear sem abrir o chat:
+
+```bash
+npm run map -- uncategorized
+npm run map -- apply-rules
+npm run mcp
+```
 
 ### Configuração opcional
 
 **Meu Pluggy (opcional):** a Clara funciona com lançamentos manuais e com dados fictícios. Em Contas, o botão Pluggy abre o passo a passo. No endereço local (`127.0.0.1`), a mesma tela aceita o Client ID e o Client Secret, confere com a Pluggy e grava `data/pluggy-credentials.json` só neste computador.
 
 Também dá para usar o `.env.local`, copiado de `.env.example`:
+
 ```dotenv
 PLUGGY_CLIENT_ID=seu_client_id
 PLUGGY_CLIENT_SECRET=seu_client_secret
@@ -93,6 +136,7 @@ O arquivo colado na tela vale na frente do `.env.local`. Com acesso pela rede (`
 O Client ID e o Client Secret saem de [dashboard.pluggy.ai](https://dashboard.pluggy.ai/), depois de conectar os bancos em [meu.pluggy.ai](https://meu.pluggy.ai/). O guia oficial está em [Uso pessoal com Meu Pluggy](https://docs.pluggy.ai/pt/docs/guides/meu-pluggy-personal-use) e em [onde clicar no Dashboard](https://docs.pluggy.ai/pt/docs/guides/dashboard-connectors). O itemId é outro dado: fica em Demo, Itens conectados, e entra em Adicionar conexão. Não é o Client Secret.
 
 **Logo.dev (logos de instituições):** Adicione em `.env.local`:
+
 ```dotenv
 NEXT_PUBLIC_LOGO_DEV_PUBLISHABLE_KEY=pk_sua_chave_publicavel
 ```
@@ -100,6 +144,7 @@ NEXT_PUBLIC_LOGO_DEV_PUBLISHABLE_KEY=pk_sua_chave_publicavel
 Obtenha a chave em [logo.dev/dashboard/api-keys](https://www.logo.dev/dashboard/api-keys). Reinicie `npm run dev` após adicionar.
 
 **Acesso pela rede local:** Em `.env.local`:
+
 ```dotenv
 ALLOW_LAN_ACCESS=true
 ```
@@ -113,6 +158,8 @@ npm run dev          # Inicia em modo desenvolvimento
 npm run build        # Compila para produção
 npm start            # Inicia versão compilada
 npm run db:backup    # Backup do banco SQLite
+npm run map -- uncategorized  # Lançamentos sem categoria, só neste computador
+npm run mcp          # Servidor MCP local para uma IA revisar categorias
 npm test             # Testes unitários
 npm run test:e2e     # Testes end-to-end (Chrome)
 npm run typecheck    # Verificação de tipos TypeScript
@@ -199,6 +246,8 @@ Next.js 16, React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Recharts, Better-SQ
 ## Dados e privacidade
 
 - Banco SQLite em `data/finances.sqlite` (ou caminho definido em `DATABASE_PATH`)
+- CLI e MCP de mapeamento leem só esse banco local. Não há sync de categorias com a nuvem
+- A Clara não guarda token de plano. Se você conectar uma CLI, os dados pedidos vão para o provedor escolhido
 - Dados pessoais e dados fictícios isolados
 - Backups salvos em `data/backups/`
 - Hooks de pre-commit protegem contra publicação acidental de dados privados
