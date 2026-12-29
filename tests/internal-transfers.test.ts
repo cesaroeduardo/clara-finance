@@ -10,9 +10,12 @@ import {
   documentDigits,
   isInternalTransferSignal,
   isSamePersonCategory,
+  matchesIncomeCategoryRule,
   reclassifyInternalTransfers,
   rememberHolderDocuments,
+  sameHolderDocuments,
 } from "../src/lib/internal-transfers";
+import { listCategoryRules } from "../src/lib/category-rules";
 import { syncAll, transactionKind } from "../src/lib/pluggy";
 
 fs.mkdirSync("work", { recursive: true });
@@ -396,6 +399,121 @@ test("desmarcar transferência interna recupera a categoria anterior quando poss
     ).category,
     "Alimentação",
   );
+});
+
+test("pró-labore marcado como receita não vira transferência interna", () => {
+  const holderCpf = "12345678900";
+  const companyCnpj = "45548809000100";
+  addAccount("pf-pro", "BANK", "Conta PF");
+  addAccount("pj-pro", "BANK", "Conta PJ");
+  database
+    .prepare(
+      "INSERT INTO categories(id,mode,name,color,image_slug,sort_order) VALUES(?,?,?,?,?,?)",
+    )
+    .run("personal-pro-labore", "personal", "Pró-labore", "#111111", null, 80);
+  database
+    .prepare(
+      "INSERT INTO category_rules(id,mode,category_id,match_text,match_key,operator,priority,active) VALUES(?,?,?,?,?,?,?,?)",
+    )
+    .run(
+      "rule-pro-labore",
+      "personal",
+      "personal-pro-labore",
+      "45.548.809 EDUARDO DE CESARO AMARANTE",
+      "45.548.809 eduardo de cesaro amarante",
+      "contains",
+      0,
+      1,
+    );
+  rememberHolderDocuments(database, "personal", [holderCpf]);
+  addTxn({
+    id: "pj-pro-out",
+    description: "TED enviada",
+    amount: 500000,
+    kind: "expense",
+    date: "2026-12-05",
+    accountId: "pj-pro",
+    pluggyType: "DEBIT",
+    payerDocument: companyCnpj,
+    receiverDocument: holderCpf,
+  });
+  addTxn({
+    id: "pf-pro-in",
+    description: "45.548.809 EDUARDO DE CESARO AMARANTE",
+    amount: 500000,
+    kind: "income",
+    date: "2026-12-05",
+    accountId: "pf-pro",
+    category: "Pró-labore",
+    pluggyType: "CREDIT",
+    payerDocument: companyCnpj,
+    receiverDocument: holderCpf,
+    userCategorized: 1,
+  });
+  addTxn({
+    id: "pf-pro-rule",
+    description: "PIX 45.548.809 EDUARDO DE CESARO AMARANTE",
+    amount: 120000,
+    kind: "income",
+    date: "2026-12-08",
+    accountId: "pf-pro",
+    category: "Pró-labore",
+    pluggyType: "CREDIT",
+    payerDocument: companyCnpj,
+    receiverDocument: holderCpf,
+  });
+  addTxn({
+    id: "pj-pro-rule-out",
+    description: "TED regra",
+    amount: 120000,
+    kind: "expense",
+    date: "2026-12-08",
+    accountId: "pj-pro",
+    pluggyType: "DEBIT",
+    payerDocument: companyCnpj,
+    receiverDocument: holderCpf,
+  });
+  assert.equal(sameHolderDocuments(companyCnpj, holderCpf, [holderCpf]), false);
+  assert.equal(
+    isInternalTransferSignal({
+      payerDocument: companyCnpj,
+      receiverDocument: holderCpf,
+      holders: [holderCpf],
+    }),
+    false,
+  );
+  const rules = listCategoryRules(database, "personal");
+  assert.equal(
+    matchesIncomeCategoryRule(
+      {
+        description: "45.548.809 EDUARDO DE CESARO AMARANTE",
+        kind: "income",
+        pluggyType: "CREDIT",
+      },
+      rules,
+    ),
+    true,
+  );
+  const data = getData("personal");
+  const marked = data.transactions.find((row) => row.id === "pf-pro-in");
+  const ruled = data.transactions.find((row) => row.id === "pf-pro-rule");
+  assert.equal(marked?.kind, "income");
+  assert.equal(marked?.category, "Pró-labore");
+  assert.equal(ruled?.kind, "income");
+  assert.equal(ruled?.category, "Pró-labore");
+  assert.equal(
+    (
+      database
+        .prepare(
+          "SELECT user_categorized AS n FROM transactions WHERE id='pf-pro-in'",
+        )
+        .get() as { n: number }
+    ).n,
+    1,
+  );
+  reclassifyInternalTransfers(database, "personal");
+  assert.equal(kindOf("pf-pro-in"), "income");
+  assert.equal(kindOf("pf-pro-rule"), "income");
 });
 
 test("sincronização grava categoria e documentos e reclassifica same-person", async () => {
