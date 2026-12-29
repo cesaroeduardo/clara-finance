@@ -8,6 +8,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Mapeamento local
+
+Categorias e regras ficam no SQLite da máquina. Para listar lançamentos sem categoria ou aplicar regras, use `npm run map -- uncategorized` e `npm run map -- apply-rules`, ou o MCP `npm run mcp`. A conversa pode usar a CLI do plano já logado (`claude`, `codex`, `gemini`, `cursor-agent`). A Clara não guarda token. Não envie o banco para serviço remoto.
+
 ## Texto da interface
 
 Use português direto, títulos funcionais e rótulos curtos. Não use slogans, frases motivacionais, linguagem emocional ou subtítulos decorativos. Inclua explicações apenas quando necessárias para operar o sistema ou interpretar os dados.

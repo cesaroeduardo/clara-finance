@@ -79,6 +79,7 @@ import {
 } from "./finance-motion";
 import type { FormState, Mutate } from "./finance-form";
 import { ConnectBanksShortcut } from "./pluggy-setup";
+import { MappingSetupSection } from "./setup-steps";
 import type {
   Account,
   Category,
@@ -3687,6 +3688,7 @@ export function CategoriesHeader({
   leadingAction,
   canAddRule = false,
   onAddRule,
+  onOpenGuide,
 }: {
   categoryView: CategoryViewState;
   onCategoryViewChange: (value: CategoryViewState) => void;
@@ -3694,10 +3696,16 @@ export function CategoriesHeader({
   leadingAction?: React.ReactNode;
   canAddRule?: boolean;
   onAddRule?: () => void;
+  onOpenGuide?: () => void;
 }) {
   return (
     <div className="page-heading-actions">
       {leadingAction}
+      {onOpenGuide ? (
+        <Button type="button" variant="ghost" size="sm" onClick={onOpenGuide}>
+          Como funciona
+        </Button>
+      ) : null}
       {categoryView.view === "categories" ? (
         <Button
           className="add-button"
@@ -3774,6 +3782,7 @@ export function CategoriesView({
   }, [data.transactions, data.recurrings, data.goals]);
   const ruleCount = data.categoryRules.length;
   return (
+    <>
     <FinanceSurface
       render={<section />}
       className={`finance-card categories-card${isConfig ? " full-table" : ""}`}
@@ -3840,6 +3849,8 @@ export function CategoriesView({
         />
       )}
     </FinanceSurface>
+    <MappingSetupSection />
+    </>
   );
 }
 function CategoryCard({
