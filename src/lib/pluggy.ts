@@ -244,7 +244,7 @@ async function request<T>(path: string): Promise<T> {
       );
     if (response.status === 404)
       throw new AppError(
-        "Conexão não encontrada. Confira o itemId e a aplicação Pluggy.",
+        "Conexão não encontrada. Confira o itemId no Passport, em Acesso via API.",
         404,
       );
     if (response.status === 410)
@@ -325,18 +325,18 @@ async function importItem(itemId: string): Promise<SyncResult> {
       Date.parse(item.consentExpiresAt) <= Date.now()
     )
       throw new AppError(
-        "O consentimento expirou. Autorize o MeuPluggy novamente no Dashboard e confira o novo itemId.",
+        "O consentimento expirou. Renove a autorização no Pluggy Passport e confira o itemId. Se a conexão veio de uma aplicação no Dashboard, renove em Aplicações, app, Demo, Conectar Conta, MeuPluggy.",
       );
     if (
       item.status === "LOGIN_ERROR" ||
       item.error?.code === "USER_AUTHORIZATION_EXPIRED"
     )
       throw new AppError(
-        "A conexão precisa de autorização. Acesse o Meu Pluggy para renová-la.",
+        "A conexão precisa de autorização. Renove no Pluggy Passport. Se a aplicação estiver no Dashboard, renove em Aplicações, app, Demo, Conectar Conta, MeuPluggy.",
       );
     if (!["UPDATED", "OUTDATED"].includes(item.status))
       throw new AppError(
-        "A conexão ainda está sendo processada ou precisa de atenção no Meu Pluggy. Tente novamente depois.",
+        "A conexão ainda está sendo processada ou precisa de atenção no Pluggy Passport. Tente novamente depois.",
       );
     const accounts = await pages<RemoteAccount>(
       `/accounts?itemId=${encodeURIComponent(itemId)}`,

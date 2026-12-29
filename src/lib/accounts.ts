@@ -1,6 +1,6 @@
 import type { Account, Connection } from "./types";
 
-/** Conector agregador (Meu Pluggy) — não é o banco de origem. */
+/** Conector agregador (Pluggy Passport, antigo Meu Pluggy). Não é o banco de origem. */
 export function isAggregatorInstitution(name?: string | null) {
   return !name?.trim() || /meupluggy|\bpluggy\b/i.test(name);
 }
@@ -14,7 +14,7 @@ export function resolveInstitution(
   if (connection && !isAggregatorInstitution(connection)) return connection;
   const connector = connectorName?.trim();
   if (connector && !isAggregatorInstitution(connector)) return connector;
-  return connection || connector || "Meu Pluggy";
+  return connection || connector || "Pluggy Passport";
 }
 
 function normalize(text: string) {

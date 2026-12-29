@@ -37,9 +37,10 @@ function readLocalHost() {
   return host === "localhost" || host === "127.0.0.1" || host === "::1";
 }
 
-const MEU_PLUGGY = "https://meu.pluggy.ai";
+const PASSPORT = "https://passport.pluggy.ai";
 const PERSONAL_GUIDE =
   "https://docs.pluggy.ai/pt/docs/guides/meu-pluggy-personal-use";
+const PASSPORT_API_GUIDE = "https://passport.pluggy.ai/api-guide";
 const DASHBOARD = "https://dashboard.pluggy.ai";
 const DASHBOARD_GUIDE =
   "https://docs.pluggy.ai/pt/docs/guides/dashboard-connectors";
@@ -290,9 +291,10 @@ export function PluggySetup({
     >
       <p className="pluggy-lead">
         Dá para usar lançamentos manuais ou os dados fictícios. A Pluggy é o
-        serviço que lê as suas contas, no plano pessoal Meu Pluggy. A senha do
-        banco fica lá. Aqui entram o Client ID, o Client Secret e, depois, o
-        itemId de cada conexão. Não precisa de connect token.
+        serviço que lê as suas contas, no Pluggy Passport (antigo Meu Pluggy). A
+        senha do banco fica lá. Aqui entram o Client ID, o Client Secret e,
+        depois, o itemId de cada conexão. Não precisa de connect token. Não
+        precisa entrar no Dashboard.
       </p>
       <ol className="setup-steps">
         <li className="setup-step">
@@ -301,15 +303,15 @@ export function PluggySetup({
           </span>
           <div className="setup-step-body">
             <div className="setup-step-copy">
-              <h3>Contas no Meu Pluggy</h3>
+              <h3>Contas no Passport</h3>
               <p>
-                Crie a conta em meu.pluggy.ai e conecte cada banco por lá. A
-                autorização pede o CPF e a aprovação no aplicativo do banco.
-                Banco novo, autorização nova.
+                Entre em passport.pluggy.ai e autorize as próprias conexões
+                bancárias. A autorização pede o CPF e a aprovação no aplicativo
+                do banco. Banco novo, autorização nova.
               </p>
             </div>
             <div className="pluggy-links">
-              {externalLink(MEU_PLUGGY, "Meu Pluggy")}
+              {externalLink(PASSPORT, "Passport")}
               {externalLink(PERSONAL_GUIDE, "Guia")}
             </div>
           </div>
@@ -320,19 +322,17 @@ export function PluggySetup({
           </span>
           <div className="setup-step-body">
             <div className="setup-step-copy">
-              <h3>Conector MeuPluggy</h3>
+              <h3>Acesso via API</h3>
               <p>
-                Entre no Dashboard com a mesma conta. Se a lista de conectores
-                for personalizada: Customização, aba Conectores, pesquise
-                MeuPluggy e abra Conectores diretos no grupo Pessoal. Depois:
-                Aplicações, a sua aplicação, Demo, Conectar conta. No widget,
-                escolha MeuPluggy. Não escolha o banco nem o Sandbox. Se pedir
-                CPF e aprovação no banco de novo, o conector foi o errado.
+                No Passport, abra Acesso via API, habilite o acesso e selecione
+                as conexões a disponibilizar. Banco conectado depois precisa
+                entrar nessa seleção. O Passport cria a aplicação pessoal
+                sozinho.
               </p>
             </div>
             <div className="pluggy-links">
-              {externalLink(DASHBOARD, "Dashboard")}
-              {externalLink(DASHBOARD_GUIDE, "Onde clicar")}
+              {externalLink(PASSPORT, "Passport")}
+              {externalLink(PASSPORT_API_GUIDE, "Guia da API")}
             </div>
           </div>
         </li>
@@ -344,11 +344,9 @@ export function PluggySetup({
             <div className="setup-step-copy">
               <h3>Client ID e Client Secret</h3>
               <p>
-                Em Aplicações, o Client ID fica na linha da aplicação. O Client
-                Secret aparece uma vez, ao criar a aplicação ou em Gerar novo
-                secret. Se perdeu, gere outro. Manter o segredo anterior por 24
-                horas vem marcado. Um segredo novo começa com pluggy_sk_ e vale
-                180 dias.
+                No Passport, em Acesso via API, copie o Client ID e o Client
+                Secret. O secret aparece uma vez, ao criar o acesso. Se perdeu,
+                gere outro em Acesso via API.
               </p>
             </div>
           </div>
@@ -361,10 +359,9 @@ export function PluggySetup({
             <div className="setup-step-copy">
               <h3>itemId</h3>
               <p>
-                Na página Demo, em Itens conectados, abra o item e copie o id.
-                A lista de itens da API não funciona na conta Meu Pluggy. A
-                autorização dura um ano. Se conectar de novo, confira o id: ele
-                pode mudar.
+                Em Acesso via API, na conexão selecionada, copie o itemId. A
+                lista de itens da API não funciona no acesso pessoal. Se
+                reconectar, confira o id: ele pode mudar.
               </p>
             </div>
             <Button type="button" size="xs" variant="secondary" onClick={onAddConnection}>
@@ -382,6 +379,7 @@ export function PluggySetup({
               name="pluggy-client-id"
               value={clientId}
               onChange={(event) => setClientId(event.target.value)}
+              placeholder="Copiado do Passport, em Acesso via API"
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
@@ -397,6 +395,7 @@ export function PluggySetup({
               type="password"
               value={clientSecret}
               onChange={(event) => setClientSecret(event.target.value)}
+              placeholder="Copiado do Passport, em Acesso via API"
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
@@ -418,6 +417,15 @@ export function PluggySetup({
           use o .env.local.
         </p>
       ) : null}
+      <p className="pluggy-lead">
+        Se você já tem aplicação no Dashboard ou integração empresarial, o
+        Dashboard continua valendo. A autorização MeuPluggy nesse caso dura 1
+        ano e se renova em Aplicações, app, Demo, Conectar Conta, MeuPluggy.
+      </p>
+      <div className="pluggy-links setup-dashboard-links">
+        {externalLink(DASHBOARD, "Dashboard")}
+        {externalLink(DASHBOARD_GUIDE, "Onde clicar")}
+      </div>
       {note ? <p className="pluggy-status">{note}</p> : null}
       {error ? (
         <p className="form-error" role="alert">

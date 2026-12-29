@@ -115,7 +115,7 @@ async function handle(request: NextRequest, context: Context) {
         );
       if (resource === "connections")
         throw new AppError(
-          "A remoção de consentimento deve ser feita no Meu Pluggy.",
+          "A remoção de consentimento deve ser feita no Pluggy Passport.",
         );
 
       if (resource === "categories") {

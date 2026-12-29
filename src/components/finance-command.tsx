@@ -357,12 +357,12 @@ export function FinanceCommandBar({
       {
         id: "action-help",
         section: "Ações",
-        label: "Ajuda com Meu Pluggy",
-        keywords: "documentacao suporte",
+        label: "Ajuda com Pluggy Passport",
+        keywords: "documentacao suporte passport meu pluggy",
         icon: <Question size={16} />,
         run: () => {
           window.open(
-            "https://meu.pluggy.ai/api-guide",
+            "https://passport.pluggy.ai/api-guide",
             "_blank",
             "noreferrer",
           );

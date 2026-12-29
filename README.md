@@ -13,7 +13,7 @@ Oi pessoal, sou o [Duda](https://x.com/cesaroeduardo). Fiz a Clara para o meu us
 
 Queria organizar as finanças num lugar só, sem abrir um app de banco atrás do outro. O projeto também é laboratório de craft: aprender UI de agentes e UI SDK, com a o chat de agente mostrando dados e tomando ações de acessibilidade dentro do projeto.
 
-O Open Finance entrou pela Pluggy, no fluxo Meu Pluggy, para que eu/você não tenhamos que ficar lançando tudo na mão.
+O Open Finance entrou pela Pluggy, no fluxo do Pluggy Passport (antigo Meu Pluggy), para que eu/você não tenhamos que ficar lançando tudo na mão.
 
 O layout é minimalista: pouco ruído, hierarquia clara, tipografia sóbria e superfície limpa. Zero slop. Não é um app de banco genérico. É uma ferramenta que dá vontade de abrir todo dia, complexa o suficiente para o trabalho e clara o suficiente para não cansar.
 
@@ -39,7 +39,7 @@ Agente com componentes agênticos.
 
 - Dashboard com resultado mensal, entradas, saídas, fluxo acumulado e gráficos
 - Lançamentos manuais, categorias personalizadas e regras de classificação automática
-- Integração opcional com Meu Pluggy para importar contas, transações e investimentos
+- Integração opcional com o Pluggy Passport para importar contas, transações e investimentos
 - Metas com valor desejado, prazo e acompanhamento de progresso
 - Modo de demonstração com dados fictícios (isolado dos seus dados pessoais)
 - Tema claro/escuro, ocultação de valores e interface responsiva
@@ -80,7 +80,7 @@ Abra http://127.0.0.1:3000 no navegador.
 
 ### Configuração opcional
 
-**Meu Pluggy (opcional):** a Clara funciona com lançamentos manuais e com dados fictícios. Em Contas, o botão Pluggy abre o passo a passo. No endereço local (`127.0.0.1`), a mesma tela aceita o Client ID e o Client Secret, confere com a Pluggy e grava `data/pluggy-credentials.json` só neste computador.
+**Pluggy Passport (opcional):** a Clara funciona com lançamentos manuais e com dados fictícios. Em Contas, o botão Pluggy abre o passo a passo. No endereço local (`127.0.0.1`), a mesma tela aceita o Client ID e o Client Secret, confere com a Pluggy e grava `data/pluggy-credentials.json` só neste computador.
 
 Também dá para usar o `.env.local`, copiado de `.env.example`:
 ```dotenv
@@ -90,7 +90,15 @@ PLUGGY_CLIENT_SECRET=seu_client_secret
 
 O arquivo colado na tela vale na frente do `.env.local`. Com acesso pela rede (`ALLOW_LAN_ACCESS`) ou preview público, a tela não grava credencial: use o `.env.local` na máquina que roda o servidor.
 
-O Client ID e o Client Secret saem de [dashboard.pluggy.ai](https://dashboard.pluggy.ai/), depois de conectar os bancos em [meu.pluggy.ai](https://meu.pluggy.ai/). O guia oficial está em [Uso pessoal com Meu Pluggy](https://docs.pluggy.ai/pt/docs/guides/meu-pluggy-personal-use) e em [onde clicar no Dashboard](https://docs.pluggy.ai/pt/docs/guides/dashboard-connectors). O itemId é outro dado: fica em Demo, Itens conectados, e entra em Adicionar conexão. Não é o Client Secret.
+Para uso pessoal, o fluxo é o [Pluggy Passport](https://passport.pluggy.ai) (antigo Meu Pluggy):
+
+1. Entre no Passport e autorize as próprias conexões bancárias.
+2. Abra **Acesso via API**, habilite o acesso e selecione as conexões a disponibilizar.
+3. Use o Client ID, o Client Secret e o itemId da conexão selecionada, mostrados no Passport.
+
+Não é preciso entrar no [Pluggy Dashboard](https://dashboard.pluggy.ai) nem vincular o conector MeuPluggy. O Passport cria a aplicação pessoal sozinho. O itemId entra em Adicionar conexão e não é o Client Secret. O guia oficial está em [Uso pessoal com o Pluggy Passport](https://docs.pluggy.ai/pt/docs/guides/meu-pluggy-personal-use). As telas atuais estão no [guia da API do Passport](https://passport.pluggy.ai/api-guide).
+
+O Dashboard só serve para quem já tem aplicação lá ou integração empresarial. Nesse caso, a autorização MeuPluggy dura 1 ano e se renova em Aplicações, app, Demo, Conectar Conta, MeuPluggy. O itemId dessa aplicação fica em Demo, Itens conectados. Os cliques do Dashboard estão em [Dashboard: conectores, conexões de teste e o itemId](https://docs.pluggy.ai/pt/docs/guides/dashboard-connectors).
 
 **Logo.dev (logos de instituições):** Adicione em `.env.local`:
 ```dotenv
@@ -172,7 +180,7 @@ npm run desktop:dist:linux
 
 No app instalado, o banco fica em `Clara Finance/finances.sqlite` na pasta de dados do usuário. O `npm run desktop:start`, a partir do código, usa o `data/finances.sqlite` do repositório.
 
-A Pluggy é opcional. Em Contas, o botão Pluggy explica os passos e aceita o Client ID e o Client Secret. O app confere com `POST https://api.pluggy.ai/auth` e guarda o resultado no cofre do sistema (Electron safeStorage), no arquivo `pluggy-credentials.bin` da pasta de dados do usuário. Se o sistema não tiver cofre, o mesmo arquivo fica só com permissão do usuário. O segredo não vai para o renderizador de novo e não sai da máquina, fora a chamada direta à API da Pluggy.
+A Pluggy é opcional. Em Contas, o botão Pluggy explica o fluxo do Pluggy Passport (antigo Meu Pluggy) e aceita o Client ID e o Client Secret. O app confere com `POST https://api.pluggy.ai/auth` e guarda o resultado no cofre do sistema (Electron safeStorage), no arquivo `pluggy-credentials.bin` da pasta de dados do usuário. Se o sistema não tiver cofre, o mesmo arquivo fica só com permissão do usuário. O segredo não vai para o renderizador de novo e não sai da máquina, fora a chamada direta à API da Pluggy.
 
 O `.env.local` continua valendo como reserva, na pasta de dados do usuário ou ao lado do executável. Credencial colada no app passa na frente dele. Apagar no app volta a usar o `.env.local`, se ele existir. Logo.dev, para logos, continua nesse arquivo.
 

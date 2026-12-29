@@ -92,7 +92,7 @@ export function FinanceForm({
         ? "Editar meta"
         : "Nova meta",
     investments: row ? "Editar investimento" : "Novo investimento",
-    connections: "Conectar Meu Pluggy",
+    connections: "Conectar Pluggy Passport",
     plan: `Planejamento · ${monthLabel(planMonth)}`,
     recurrings: row ? "Editar recorrência" : "Nova recorrência",
   };
@@ -832,18 +832,25 @@ export function FinanceForm({
                 {form.resource === "connections" && (
                   <>
                     <div className="connection-note">
-                      Conecte os bancos no{" "}
+                      Autorize os bancos no{" "}
                       <a
-                        href="https://meu.pluggy.ai"
+                        href="https://passport.pluggy.ai"
                         target="_blank"
                         rel="noreferrer"
                       >
-                        Meu Pluggy
-                      </a>
-                      . No Dashboard, em Demo, escolha o conector{" "}
-                      <strong>MeuPluggy</strong> e copie o itemId em Itens
-                      conectados. O passo a passo fica em Contas, no botão
-                      Pluggy.
+                        Pluggy Passport
+                      </a>{" "}
+                      (antigo Meu Pluggy). Em Acesso via API, habilite o acesso,
+                      selecione a conexão e copie o itemId. O passo a passo fica
+                      em Contas, no botão Pluggy. O{" "}
+                      <a
+                        href="https://docs.pluggy.ai/pt/docs/guides/meu-pluggy-personal-use"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        guia oficial
+                      </a>{" "}
+                      descreve o fluxo.
                     </div>
                     <Field title="Nome da conexão" name="name">
                       <Input
@@ -865,7 +872,8 @@ export function FinanceForm({
                     </Field>
                     <p className="muted text-xs">
                       O Client ID e o Client Secret ficam neste computador. O
-                      itemId não é senha: é o identificador da conexão.
+                      itemId vem do Passport, em Acesso via API, na conexão
+                      selecionada. Não é senha: é o identificador da conexão.
                     </p>
                   </>
                 )}
