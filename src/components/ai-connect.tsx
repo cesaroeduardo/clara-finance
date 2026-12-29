@@ -139,7 +139,13 @@ export function AiConnectPanel({ compact = false }: { compact?: boolean }) {
   ];
 
   return (
-    <div className={compact ? "ai-connect ai-connect-compact" : "ai-connect"}>
+    <div
+      className={
+        compact
+          ? "ai-connect ai-connect-compact"
+          : "ai-connect settings-card-copy"
+      }
+    >
       <p className="ai-connect-lead">
         Conectar uma IA serve para mapear categorias e tirar dúvidas sobre as
         finanças na aba Conversar e no assistente.

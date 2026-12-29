@@ -22,6 +22,7 @@ export type ClaraDesktopBridge = {
     clientSecret: string;
   }): Promise<ClaraPluggySaveResult>;
   clearPluggyCredentials(): Promise<{ ok: true }>;
+  githubStars(): Promise<number | null>;
   /**
    * Pinta a barra nativa com o tema do app.
    * `saved` trava o tema da janela na escolha da pessoa.

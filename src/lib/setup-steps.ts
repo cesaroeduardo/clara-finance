@@ -1,6 +1,6 @@
 /**
  * Passos de mapeamento e de IA para Configurações.
- * A aba concatena este array depois dos passos de bancos.
+ * A aba Categorias em Configurações renderiza estes passos.
  */
 export type SetupStep = {
   id: string;
