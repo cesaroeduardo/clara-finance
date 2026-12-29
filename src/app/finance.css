@@ -1802,6 +1802,9 @@ h1 {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.transaction-internal {
+  color: var(--muted-foreground);
+}
 .transactions-table th:nth-child(2),
 .transactions-table td:nth-child(2) {
   width: 16%;
@@ -2645,6 +2648,12 @@ h1 {
   line-height: 1.45;
   color: var(--muted-foreground);
 }
+.pluggy-lead a,
+.setup-step-copy a {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .pluggy-status {
   padding-top: 8px;
 }
@@ -2653,6 +2662,9 @@ h1 {
   flex-wrap: wrap;
   gap: 8px;
   flex-shrink: 0;
+}
+.setup-dashboard-links {
+  padding: 10px 18px 0;
 }
 .pluggy-form {
   display: grid;

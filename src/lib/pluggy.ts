@@ -6,21 +6,25 @@ import {
 import {
   categorizeTransaction,
   cleanTransactionDescription,
-  isBillPayment,
 } from "./categorize";
 import { db } from "./db";
 import { categoryFallback, listCategoryRules } from "./category-rules";
 import { AppError } from "./http";
 import {
-  pluggyAuthFailureMessage,
-  pluggyNetworkMessage,
-} from "./pluggy-auth";
+  documentDigits,
+  reclassifyInternalTransfers,
+  rememberHolderDocuments,
+  type PaymentData,
+} from "./internal-transfers";
+import { pluggyAuthFailureMessage, pluggyNetworkMessage } from "./pluggy-auth";
 import {
   credentialFingerprint,
   resolvePluggyCredentials,
 } from "./pluggy-credentials";
 import { parseInstallment, reconcileRecurrings } from "./recurring";
-import type { TransactionKind } from "./types";
+import { transactionKind } from "./transaction-kind";
+
+export { transactionKind } from "./transaction-kind";
 
 type RemoteAccount = {
   id: string;
@@ -46,17 +50,17 @@ type RemoteTransaction = {
   date: string;
   status: string;
   operationType?: string;
+  category?: string | null;
+  categoryId?: string | null;
   creditCardMetadata?: {
     installmentNumber?: number | null;
     totalInstallments?: number | null;
   } | null;
-  paymentData?: {
-    paymentMethod?: string | null;
-    installmentData?: {
-      installmentNumber?: number | null;
-      totalInstallments?: number | null;
-    } | null;
-  } | null;
+  paymentData?: PaymentData | null;
+};
+type RemoteIdentity = {
+  document?: string | null;
+  taxNumber?: string | null;
 };
 type RemoteInvestment = {
   id: string;
@@ -88,7 +92,8 @@ export type SyncResult = {
 };
 const endpoint = "https://api.pluggy.ai";
 const pageLimit = 1000;
-let cachedKey: { fingerprint: string; key: string; expires: number } | undefined;
+let cachedKey:
+  { fingerprint: string; key: string; expires: number } | undefined;
 
 export function clearPluggyApiKeyCache() {
   cachedKey = undefined;
@@ -104,14 +109,6 @@ async function authCode(response: Response) {
     return "";
   }
 }
-/** Movimentos entre conta e investimento/reserva — não entram no resultado do mês. */
-const transferOperations = new Set([
-  "PAGAMENTO_FATURA",
-  "APLICACAO_FINANCEIRA",
-  "RESGATE_APLIC_FINANCEIRA",
-  "TRANSFERENCIA_SALDO_RESERVADO",
-  "TRANSFERENCIA_SALDOS_RESERVADOS",
-]);
 function remoteInstallment(row: RemoteTransaction) {
   const meta =
     row.creditCardMetadata || row.paymentData?.installmentData || null;
@@ -120,41 +117,6 @@ function remoteInstallment(row: RemoteTransaction) {
     meta?.installmentNumber,
     meta?.totalInstallments,
   );
-}
-function investmentMovement(description?: string) {
-  if (!description) return false;
-  const text = description
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLocaleLowerCase("pt-BR");
-  // Resgate de cashback é entrada real, não movimento de investimento.
-  if (/\bcashback\b/.test(text)) return false;
-  return (
-    /\baplicacao\b/.test(text) ||
-    /\bresgate\b/.test(text) ||
-    /\btesouro\b/.test(text) ||
-    /\bnu\s*invest/.test(text) ||
-    /\bcompra de renda variavel\b/.test(text) ||
-    /\bvenda de renda variavel\b/.test(text) ||
-    /\bcompra de criptomoedas?\b/.test(text) ||
-    /\bvenda de criptomoedas?\b/.test(text)
-  );
-}
-export function transactionKind(
-  transaction: Pick<
-    RemoteTransaction,
-    "type" | "operationType" | "description"
-  >,
-): TransactionKind {
-  if (
-    transaction.operationType &&
-    transferOperations.has(transaction.operationType)
-  )
-    return "transfer";
-  // Bancos às vezes omitem PAGAMENTO_FATURA ou marcam aplicações como OUTROS.
-  if (isBillPayment(transaction.description)) return "transfer";
-  if (investmentMovement(transaction.description)) return "transfer";
-  return transaction.type === "CREDIT" ? "income" : "expense";
 }
 export function cents(value: number) {
   if (!Number.isFinite(value))
@@ -168,7 +130,7 @@ export async function pluggyApiKey() {
   const creds = await resolvePluggyCredentials();
   if (!creds) {
     throw new AppError(
-      "A Clara funciona sem a Pluggy. Para sincronizar, cole o Client ID e o Client Secret em Contas, no botão Pluggy.",
+      "A Clara funciona sem a Pluggy. Para sincronizar, cole o Client ID e o Client Secret do Passport, copiados em Acesso via API, em Contas, no botão Pluggy. As credenciais do Dashboard não servem.",
       503,
     );
   }
@@ -244,7 +206,7 @@ async function request<T>(path: string): Promise<T> {
       );
     if (response.status === 404)
       throw new AppError(
-        "Conexão não encontrada. Confira o itemId e a aplicação Pluggy.",
+        "Conexão não encontrada. No Passport, abra Acesso via API, vá em Conexões na API e copie o itemId da conexão com o selo Disponível na API. Se o banco não aparece, conecte-o na Carteira e selecione a conexão.",
         404,
       );
     if (response.status === 410)
@@ -325,18 +287,18 @@ async function importItem(itemId: string): Promise<SyncResult> {
       Date.parse(item.consentExpiresAt) <= Date.now()
     )
       throw new AppError(
-        "O consentimento expirou. Autorize o MeuPluggy novamente no Dashboard e confira o novo itemId.",
+        "O consentimento expirou. Renove a autorização no Pluggy Passport e confira o itemId. Se a conexão veio de uma aplicação no Dashboard, renove em Aplicações, app, Demo, Conectar Conta, MeuPluggy.",
       );
     if (
       item.status === "LOGIN_ERROR" ||
       item.error?.code === "USER_AUTHORIZATION_EXPIRED"
     )
       throw new AppError(
-        "A conexão precisa de autorização. Acesse o Meu Pluggy para renová-la.",
+        "A conexão precisa de autorização. Renove no Pluggy Passport. Se a aplicação estiver no Dashboard, renove em Aplicações, app, Demo, Conectar Conta, MeuPluggy.",
       );
     if (!["UPDATED", "OUTDATED"].includes(item.status))
       throw new AppError(
-        "A conexão ainda está sendo processada ou precisa de atenção no Meu Pluggy. Tente novamente depois.",
+        "A conexão ainda está sendo processada ou precisa de atenção no Pluggy Passport. Tente novamente depois.",
       );
     const accounts = await pages<RemoteAccount>(
       `/accounts?itemId=${encodeURIComponent(itemId)}`,
@@ -363,6 +325,14 @@ async function importItem(itemId: string): Promise<SyncResult> {
         warning =
           "Contas e transações importadas. Investimentos indisponíveis para esta conexão; posições locais preservadas.";
       else throw error;
+    }
+    let identity: RemoteIdentity | null = null;
+    try {
+      identity = await request<RemoteIdentity>(
+        `/identity?itemId=${encodeURIComponent(itemId)}`,
+      );
+    } catch {
+      identity = null;
     }
     const connection = database
       .prepare("SELECT name FROM connections WHERE id=?")
@@ -398,7 +368,7 @@ async function importItem(itemId: string): Promise<SyncResult> {
         );
       }
       const txnUpsert = database.prepare(
-        `INSERT INTO transactions(id,mode,description,amount,kind,date,status,category,account_id,source,currency,installment_number,installment_total) VALUES(?,'personal',?,?,?,?,?,?,?,'pluggy',?,?,?)
+        `INSERT INTO transactions(id,mode,description,amount,kind,date,status,category,account_id,source,currency,installment_number,installment_total,pluggy_type,operation_type,pluggy_category,pluggy_category_id,payment_method,payer_document,receiver_document,payer_name,receiver_name) VALUES(?,'personal',?,?,?,?,?,?,?,'pluggy',?,?,?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT(id) DO UPDATE SET
            description=excluded.description,
            amount=excluded.amount,
@@ -409,11 +379,24 @@ async function importItem(itemId: string): Promise<SyncResult> {
            currency=excluded.currency,
            installment_number=excluded.installment_number,
            installment_total=excluded.installment_total,
+           pluggy_type=excluded.pluggy_type,
+           operation_type=excluded.operation_type,
+           pluggy_category=excluded.pluggy_category,
+           pluggy_category_id=excluded.pluggy_category_id,
+           payment_method=excluded.payment_method,
+           payer_document=excluded.payer_document,
+           receiver_document=excluded.receiver_document,
+           payer_name=excluded.payer_name,
+           receiver_name=excluded.receiver_name,
 
            category=CASE WHEN transactions.user_categorized=1 OR transactions.category!='Sem categoria' THEN transactions.category ELSE excluded.category END`,
       );
       const rules = listCategoryRules(database, "personal");
       const fallback = categoryFallback(database, "personal");
+      rememberHolderDocuments(database, "personal", [
+        identity?.document,
+        identity?.taxNumber,
+      ]);
       for (const { account, rows } of transactions)
         for (const row of rows) {
           const amount = cents(
@@ -430,6 +413,12 @@ async function importItem(itemId: string): Promise<SyncResult> {
             fallback,
           );
           const installment = remoteInstallment({ ...row, description });
+          const payerDocument = documentDigits(
+            row.paymentData?.payer?.documentNumber?.value,
+          );
+          const receiverDocument = documentDigits(
+            row.paymentData?.receiver?.documentNumber?.value,
+          );
           txnUpsert.run(
             row.id,
             description,
@@ -443,6 +432,15 @@ async function importItem(itemId: string): Promise<SyncResult> {
             account.currencyCode || row.currencyCode || "BRL",
             installment?.current ?? null,
             installment?.total ?? null,
+            row.type,
+            row.operationType || null,
+            row.category || null,
+            row.categoryId || null,
+            row.paymentData?.paymentMethod || null,
+            payerDocument,
+            receiverDocument,
+            row.paymentData?.payer?.name || null,
+            row.paymentData?.receiver?.name || null,
           );
           count++;
         }
@@ -492,6 +490,7 @@ async function importItem(itemId: string): Promise<SyncResult> {
           itemId,
         );
     })();
+    reclassifyInternalTransfers(database, "personal");
     reconcileRecurrings(database, "personal");
     return {
       itemId,
@@ -526,10 +525,12 @@ export async function syncAll() {
       .all() as { id: string }[];
     if (!connections.length)
       throw new AppError(
-        "Adicione o itemId da sua conexão antes de sincronizar.",
+        "Adicione o itemId da conexão. No Passport, copie o itemId em Acesso via API, na seção Conexões na API.",
       );
     const results: SyncResult[] = [];
     for (const item of connections) results.push(await syncItem(item.id));
+    reclassifyInternalTransfers(database, "personal");
+    reconcileRecurrings(database, "personal");
     return results;
   } finally {
     syncing = false;

@@ -12,7 +12,11 @@ import {
   planSchema,
   recurringSchema,
 } from "@/lib/validation";
-import { cleanTransactionDescription } from "@/lib/categorize";
+import {
+  categorizeTransaction,
+  cleanTransactionDescription,
+} from "@/lib/categorize";
+import { categoryFallback, listCategoryRules } from "@/lib/category-rules";
 import { normalizeMatchKey } from "@/lib/recurring";
 import { manageCategoryRule } from "@/lib/manage-category-rules";
 type Context = { params: Promise<{ resource: string }> };
@@ -115,7 +119,7 @@ async function handle(request: NextRequest, context: Context) {
         );
       if (resource === "connections")
         throw new AppError(
-          "A remoção de consentimento deve ser feita no Meu Pluggy.",
+          "A remoção de consentimento deve ser feita no Pluggy Passport.",
         );
 
       if (resource === "categories") {
@@ -173,13 +177,26 @@ async function handle(request: NextRequest, context: Context) {
           .get(row.accountId, mode, existing?.source === "pluggy" ? 1 : 0)
       )
         throw new AppError("Conta inválida.");
-      if (existing?.source === "pluggy")
+      if (existing?.source === "pluggy") {
+        const fallback = categoryFallback(database, mode);
+        let category = row.category;
+        if (row.kind === "transfer" && category === "Sem categoria")
+          category = fallback.transferCategory;
+        if (row.kind !== "transfer" && category === fallback.transferCategory)
+          category = categorizeTransaction(
+            {
+              description: String(existing.description || row.description),
+              kind: row.kind,
+            },
+            listCategoryRules(database, mode),
+            fallback,
+          ).category;
         database
           .prepare(
             "UPDATE transactions SET category=?,kind=?,user_categorized=1 WHERE id=? AND mode=?",
           )
-          .run(row.category, row.kind, id, mode);
-      else if (existing)
+          .run(category, row.kind, id, mode);
+      } else if (existing)
         database
           .prepare(
             "UPDATE transactions SET description=?,amount=?,kind=?,date=?,status=?,category=?,account_id=? WHERE id=? AND mode=?",

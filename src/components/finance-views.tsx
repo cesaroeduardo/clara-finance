@@ -2494,6 +2494,7 @@ function TransactionTable({
   data,
   rows,
   openForm,
+  mutate,
   onSearchSame,
   sort,
   onSort,
@@ -2502,11 +2503,45 @@ function TransactionTable({
   data: FinanceData;
   rows: Transaction[];
   openForm: (form: FormState) => void;
+  mutate?: Mutate;
   onSearchSame?: (description: string) => void;
   sort?: TransactionSort;
   onSort?: (column: TransactionSortColumn) => void;
   compact?: boolean;
 }) {
+  const transferCategory =
+    data.categories.find((category) => category.name === "Transferências")
+      ?.name || "Transferências";
+  const markInternal = async (row: Transaction, internal: boolean) => {
+    if (!mutate) return;
+    if (
+      !internal &&
+      row.pluggyType !== "CREDIT" &&
+      row.pluggyType !== "DEBIT"
+    ) {
+      openForm({
+        resource: "transactions",
+        record: record(row),
+      });
+      return;
+    }
+    await mutate(
+      "transactions",
+      {
+        ...record(row),
+        kind: internal
+          ? "transfer"
+          : row.pluggyType === "CREDIT"
+            ? "income"
+            : "expense",
+        category:
+          internal && row.category === "Sem categoria"
+            ? transferCategory
+            : row.category,
+      },
+      "PATCH",
+    );
+  };
   return (
     <div
       className={`table-scroll${!compact ? " transactions-responsive" : ""}`}
@@ -2629,7 +2664,11 @@ function TransactionTable({
                       />
                       <span className="transaction-name-text">
                         <strong>{row.description}</strong>
-                        {compact && account ? (
+                        {row.kind === "transfer" ? (
+                          <small className="transaction-internal">
+                            Transferência interna
+                          </small>
+                        ) : compact && account ? (
                           <small>{accountChannelLabel(account)}</small>
                         ) : null}
                       </span>
@@ -2727,6 +2766,18 @@ function TransactionTable({
                     <PencilSimple size={14} />
                     Editar
                   </ContextMenuItem>
+                  {mutate ? (
+                    <ContextMenuItem
+                      onSelect={() =>
+                        void markInternal(row, row.kind !== "transfer")
+                      }
+                    >
+                      <ArrowsLeftRight size={14} />
+                      {row.kind === "transfer"
+                        ? "Desmarcar transferência interna"
+                        : "Marcar como transferência interna"}
+                    </ContextMenuItem>
+                  ) : null}
                 </ContextMenuContent>
               </ContextMenu>
             );
@@ -3099,6 +3150,7 @@ export function TransactionsView(props: Props) {
               data={data}
               rows={filtered.slice((currentPage - 1) * 10, currentPage * 10)}
               openForm={openForm}
+              mutate={props.mutate}
               sort={sort}
               onSort={(column) => {
                 setSort((current) => ({
@@ -4033,7 +4085,7 @@ export function AccountsView({
           ) : (
             <Empty
               title="Nenhuma conexão"
-              description="Adicione o itemId fornecido pela sua aplicação Pluggy."
+              description="No Passport, abra Acesso via API, vá em Conexões na API e copie o itemId da conexão com o selo Disponível na API."
               action={
                 <Button
                   variant="outline"

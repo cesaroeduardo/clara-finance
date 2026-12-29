@@ -92,7 +92,7 @@ export function FinanceForm({
         ? "Editar meta"
         : "Nova meta",
     investments: row ? "Editar investimento" : "Novo investimento",
-    connections: "Conectar Meu Pluggy",
+    connections: "Conectar Pluggy Passport",
     plan: `Planejamento · ${monthLabel(planMonth)}`,
     recurrings: row ? "Editar recorrência" : "Nova recorrência",
   };
@@ -271,7 +271,7 @@ export function FinanceForm({
                     ? "O valor será somado ao progresso. Não movimenta contas."
                     : form.resource === "plan"
                       ? `Válido para ${monthLabel(planMonth)}. O limite do mês é a renda prevista ou recebida, menos o quanto guardar. Sem renda, vale o teto de gastos.`
-                      : "Valores importados. Edite a categoria ou o tipo."}
+                      : "Valores importados. Edite a categoria ou o tipo. Transferência interna não entra nos totais."}
                 </DialogDescription>
               )}
             </DialogHeader>
@@ -298,7 +298,7 @@ export function FinanceForm({
                       options={[
                         ["expense", "Saída"],
                         ["income", "Entrada"],
-                        ["transfer", "Transferência"],
+                        ["transfer", "Transferência interna"],
                       ]}
                     />
                     <Field title="Descrição" name="description">
@@ -832,18 +832,44 @@ export function FinanceForm({
                 {form.resource === "connections" && (
                   <>
                     <div className="connection-note">
-                      Conecte os bancos no{" "}
+                      Use a conta do{" "}
                       <a
-                        href="https://meu.pluggy.ai"
+                        href="https://passport.pluggy.ai"
                         target="_blank"
                         rel="noreferrer"
                       >
-                        Meu Pluggy
+                        Pluggy Passport
+                      </a>{" "}
+                      (antigo Meu Pluggy), não a do Dashboard. No Passport, abra
+                      Acesso via API, vá em Conexões na API e copie o itemId da
+                      conexão com o selo Disponível na API. Se o banco não
+                      aparece, conecte-o na Carteira e selecione a conexão
+                      depois. O passo a passo fica em Contas, no botão Pluggy.
+                      Guias:{" "}
+                      <a
+                        href="https://passport.pluggy.ai/api-guide"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        guia da API
                       </a>
-                      . No Dashboard, em Demo, escolha o conector{" "}
-                      <strong>MeuPluggy</strong> e copie o itemId em Itens
-                      conectados. O passo a passo fica em Contas, no botão
-                      Pluggy.
+                      ,{" "}
+                      <a
+                        href="https://docs.pluggy.ai/pt/docs/guides/meu-pluggy-personal-use"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        guia oficial
+                      </a>{" "}
+                      e{" "}
+                      <a
+                        href="https://passport.pluggy.ai/support"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        suporte
+                      </a>
+                      .
                     </div>
                     <Field title="Nome da conexão" name="name">
                       <Input
@@ -864,8 +890,10 @@ export function FinanceForm({
                       />
                     </Field>
                     <p className="muted text-xs">
-                      O Client ID e o Client Secret ficam neste computador. O
-                      itemId não é senha: é o identificador da conexão.
+                      O Client ID e o Client Secret vêm do Passport, no diálogo
+                      Suas credenciais, e ficam neste computador. O itemId vem
+                      de Acesso via API, em Conexões na API, abaixo do banco.
+                      Não é senha e não é o Client Secret.
                     </p>
                   </>
                 )}

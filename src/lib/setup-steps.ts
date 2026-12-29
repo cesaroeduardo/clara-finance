@@ -1,9 +1,9 @@
 /**
  * Passos de mapeamento e de IA para a página de configuração inicial.
  *
- * O PR #10 (cursor/pluggy-passport-instructions-d1da) cria essa página em
- * Organização, com os passos em um array e o redirecionamento quando não há
- * contas. Este arquivo não redireciona. A página do PR #10 deve concatenar
+ * A página de configuração inicial em Organização, com os passos em um array
+ * e o redirecionamento quando não há contas, ainda não está no main. Este
+ * arquivo não redireciona. Essa página deve concatenar
  * `mappingAndAiSetupSteps` ao array dela. Ver docs/mapeamento-categorias.md.
  */
 export type SetupStep = {

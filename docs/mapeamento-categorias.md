@@ -6,18 +6,18 @@ Os passos estão em Organização, Categorias, na seção Mapeamento e IA. O bot
 
 ## Integração com a configuração inicial
 
-O PR #10 cria a página de configuração inicial em Organização, com os passos em um array e o redirecionamento quando não há contas. Esta branch não cria essa página e não redireciona.
+O PR #10 entrou no `main` com as instruções do Pluggy Passport. A página dedicada de configuração inicial, com passos em array e redirecionamento quando não há contas, ainda não está no `main`. Esta branch não cria essa página e não redireciona.
 
 Os passos de mapeamento e de IA estão em `mappingAndAiSetupSteps`, em `src/lib/setup-steps.ts`. Cada item tem `id`, `title` e `paragraphs`.
 
-Quando a página do PR #10 estiver no `main`:
+Quando essa página existir:
 
 1. Na página de configuração, concatene `mappingAndAiSetupSteps` depois dos passos de contas.
 2. Renderize com `SetupStepList` de `src/components/setup-steps.tsx`, passando `showAiConnect` para o passo `conectar-ia`.
 3. Mantenha a seção em Categorias, ou troque o conteúdo dela por um link para a página de configuração. Não reabra um diálogo de primeiro uso.
-4. O redirecionamento de primeiro uso continua sendo só o do PR #10, quando não há contas.
+4. O redirecionamento de primeiro uso continua sendo só o dessa página, quando não há contas.
 
-Enquanto essa página não estiver no `main`, a seção em Categorias é o lugar dos passos. O rebase depois só precisa concatenar o array.
+Enquanto a página não estiver no `main`, a seção em Categorias é o lugar dos passos. Encaixar depois só precisa concatenar o array.
 
 ## O que são as categorias
 
