@@ -78,8 +78,8 @@ import {
   SpinningAmount,
 } from "./finance-motion";
 import type { FormState, Mutate } from "./finance-form";
-import { openPluggySetup, PluggySetup } from "./pluggy-setup";
-import { MappingSetupSection } from "./setup-steps";
+import { ConnectBanksShortcut } from "./pluggy-setup";
+import { MappingSetupShortcut } from "./setup-steps";
 import type {
   Account,
   Category,
@@ -3756,10 +3756,12 @@ export function CategoriesView({
   categoryView,
   onCategoryViewChange,
   createRuleKey = 0,
+  onOpenSettings,
 }: Props & {
   categoryView: CategoryViewState;
   onCategoryViewChange: (value: CategoryViewState) => void;
   createRuleKey?: number;
+  onOpenSettings?: () => void;
 }) {
   const categories = data.categories;
   const isConfig = categoryView.view === "configuration";
@@ -3849,7 +3851,7 @@ export function CategoriesView({
         />
       )}
     </FinanceSurface>
-    <MappingSetupSection />
+    {onOpenSettings ? <MappingSetupShortcut onOpen={onOpenSettings} /> : null}
     </>
   );
 }
@@ -3908,9 +3910,11 @@ export function AccountsHeader({
   openForm,
   syncing,
   onDemoChange,
+  onOpenConnect,
 }: Pick<Props, "data" | "openForm"> & {
   syncing: boolean;
   onDemoChange: (enabled: boolean) => void;
+  onOpenConnect: () => void;
 }) {
   return (
     <section className="connection-toolbar organization-header">
@@ -3920,9 +3924,9 @@ export function AccountsHeader({
           variant="ghost"
           size="sm"
           className="text-xs"
-          onClick={openPluggySetup}
+          onClick={onOpenConnect}
         >
-          Pluggy
+          Conectar bancos
         </Button>
         <label className="demo-control">
           <span>Dados fictícios</span>
@@ -3949,17 +3953,15 @@ export function AccountsView({
   openForm,
   sync,
   syncing,
+  onOpenConnect,
 }: Props & {
   sync: () => void;
   syncing: boolean;
+  onOpenConnect: () => void;
 }) {
   return (
     <>
-      <PluggySetup
-        connections={data.connections.length}
-        snapshotConfigured={data.pluggyConfigured}
-        onAddConnection={() => openForm({ resource: "connections" })}
-      />
+      <ConnectBanksShortcut onOpen={onOpenConnect} />
       <div className="accounts-layout">
         <FinanceSurface
           render={<section />}

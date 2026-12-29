@@ -6,11 +6,18 @@ test("configurações mostram o seletor Conectar IA", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Configurações" }),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Conectar IA" })).toBeVisible();
+  await expect(page).toHaveURL(/tab=geral/);
+  await page.getByRole("tab", { name: "IA", exact: true }).click();
+  await expect(page).toHaveURL(/tab=ia/);
   await expect(
-    page.getByRole("radiogroup", { name: "Conectar IA" }),
+    page.getByRole("heading", { name: "Conectar IA" }),
   ).toBeVisible();
-  await expect(page.getByText("A Clara não guarda token de plano.")).toBeVisible();
+  await expect(
+    page.getByRole("combobox", { name: "Conectar IA" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Conectar uma IA serve para mapear categorias"),
+  ).toBeVisible();
   await expect(page.getByText("Claude Code")).toBeVisible();
   await expect(page.getByText("Codex CLI")).toBeVisible();
   await expect(page.getByText("Gemini CLI")).toBeVisible();

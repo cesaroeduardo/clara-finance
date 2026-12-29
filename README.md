@@ -82,7 +82,7 @@ npm ci
 npm run dev
 ```
 
-Abra http://127.0.0.1:3000 no navegador. Em Organização, Categorias, a seção Mapeamento e IA explica as categorias, as regras e como conectar uma IA. O app desktop abre a mesma tela.
+Abra http://127.0.0.1:3000 no navegador. Em Organização, Configurações, as abas Bancos, Categorias, IA e Geral separam Conectar bancos, o mapeamento, Conectar IA e o MCP. A aba ativa fica em `?tab=bancos`, `?tab=categorias`, `?tab=ia` ou `?tab=geral`. O app desktop abre a mesma tela.
 
 ### Categorias e mapeamento
 
@@ -97,7 +97,7 @@ O guia completo está em [docs/mapeamento-categorias.md](docs/mapeamento-categor
 
 ### Conectar uma IA
 
-Em Configurações, ou em Categorias, seção Mapeamento e IA, use Conectar IA. A Clara detecta se `claude`, `codex`, `gemini` e `cursor-agent` estão instaladas e logadas. Ela não guarda token de plano. O login fica na CLI. O uso conta no limite do plano. Os dados enviados vão para o provedor escolhido, na nuvem.
+Em Organização, Configurações, abra a aba IA. Conectar uma IA serve para mapear categorias e tirar dúvidas sobre as finanças na aba Conversar e no assistente. Instale a CLI, faça login com o plano e escolha o provedor no seletor. A Clara detecta se `claude`, `codex`, `gemini` e `cursor-agent` estão instaladas e logadas, e mostra o status de cada uma. Ela não guarda token de plano. O login fica na CLI. O uso conta no limite do plano. Os dados enviados vão para o provedor escolhido, na nuvem.
 
 A conversa e o assistente usam a CLI escolhida, em modo não interativo, e passam o MCP local da Clara. Sem CLI selecionada, continua o assistente local. Não havia opção de chave de API neste app.
 
@@ -122,7 +122,9 @@ npm run mcp
 
 ### Configuração opcional
 
-**Pluggy Passport (opcional):** a Clara funciona com lançamentos manuais e com dados fictícios. Em Contas, o botão Pluggy abre o passo a passo. No endereço local (`127.0.0.1`), a mesma tela aceita o Client ID e o Client Secret, confere com a Pluggy e grava `data/pluggy-credentials.json` só neste computador.
+**Pluggy Passport (opcional):** a Clara funciona com lançamentos manuais e com dados fictícios. Conectar os bancos permite o open finance funcionar: a Clara importa saldos e lançamentos automaticamente. Em Organização, Configurações, a aba Bancos abre o passo a passo. Na primeira execução, se não houver conta nem conexão pessoal, o app abre essa aba. Dá para pular com Explorar com dados de demonstração. No endereço local (`127.0.0.1`), a mesma seção aceita o Client ID e o Client Secret, confere com a Pluggy e grava `data/pluggy-credentials.json` só neste computador. Em Contas fica só o atalho Conectar bancos.
+
+A Pluggy não pertence à Clara Finance e a Clara Finance não pertence à Pluggy. A Clara usa o open finance fornecido pela Pluggy e respeita os [termos de serviço da Pluggy](https://www.pluggy.ai/legal). As credenciais ficam só neste computador.
 
 Também dá para usar o `.env.local`, copiado de `.env.example`:
 
@@ -141,7 +143,7 @@ Passo a passo:
 2. Conecte o banco. Na primeira verificação, o botão é **Conectar e adicionar à carteira**. Depois, na **Carteira**, use **Conectar minha conta**.
 3. No Passport, abra **Acesso via API**. A opção fica em **Conta**. Se não aparecer, fale com o [suporte do Passport](https://passport.pluggy.ai/support).
 4. Em **Criar acesso via API**, escolha **Criar um time novo**, selecione a conexão e clique em **Criar acesso**. Fique nessa tela do Passport. Não abra o Dashboard e não escolha **Usar um time existente**, a menos que você já tenha um time de desenvolvedor e saiba o que isso faz.
-5. No diálogo **Suas credenciais**, copie o **Client ID** e o **Client secret**. Cole os dois em Contas, no botão Pluggy, ou no `.env.local`. O secret aparece uma vez. Se perdeu, em **Acesso via API** use **Gerar novo secret**.
+5. No diálogo **Suas credenciais**, copie o **Client ID** e o **Client secret**. Cole os dois em Configurações, na aba Bancos, ou no `.env.local`. O secret aparece uma vez. Se perdeu, em **Acesso via API** use **Gerar novo secret**.
 6. Em **Acesso via API**, na seção **Conexões na API**, espere o selo **Disponível na API** e copie o **itemId** logo abaixo do banco, ou use **Copiar itemId da API**. Em Contas, clique em **Adicionar conexão** e cole esse itemId. Cada banco tem o próprio itemId. O itemId não é o Client Secret.
 
 Se a conexão não aparece em **Acesso via API**, conecte o banco primeiro na **Carteira** e depois selecione a conexão em **Conexões na API**. Conexão nova não entra sozinha.
@@ -234,7 +236,7 @@ npm run desktop:dist:linux
 
 No app instalado, o banco fica em `Clara Finance/finances.sqlite` na pasta de dados do usuário. O `npm run desktop:start`, a partir do código, usa o `data/finances.sqlite` do repositório.
 
-A Pluggy é opcional. Em Contas, o botão Pluggy explica o fluxo do Pluggy Passport (antigo Meu Pluggy) e aceita o Client ID e o Client Secret. O app confere com `POST https://api.pluggy.ai/auth` e guarda o resultado no cofre do sistema (Electron safeStorage), no arquivo `pluggy-credentials.bin` da pasta de dados do usuário. Se o sistema não tiver cofre, o mesmo arquivo fica só com permissão do usuário. O segredo não vai para o renderizador de novo e não sai da máquina, fora a chamada direta à API da Pluggy.
+A Pluggy é opcional. Em Configurações, a aba Bancos explica o fluxo do Pluggy Passport (antigo Meu Pluggy) e aceita o Client ID e o Client Secret. O app confere com `POST https://api.pluggy.ai/auth` e guarda o resultado no cofre do sistema (Electron safeStorage), no arquivo `pluggy-credentials.bin` da pasta de dados do usuário. Se o sistema não tiver cofre, o mesmo arquivo fica só com permissão do usuário. O segredo não vai para o renderizador de novo e não sai da máquina, fora a chamada direta à API da Pluggy.
 
 O `.env.local` continua valendo como reserva, na pasta de dados do usuário ou ao lado do executável. Credencial colada no app passa na frente dele. Apagar no app volta a usar o `.env.local`, se ele existir. Logo.dev, para logos, continua nesse arquivo.
 

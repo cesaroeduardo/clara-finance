@@ -1,27 +1,20 @@
 "use client";
 
-import { AiConnectPanel } from "./ai-connect";
-import {
-  MAPPING_SETUP_ANCHOR,
-  mappingAndAiSetupSteps,
-  type SetupStep,
-} from "@/lib/setup-steps";
+import { Tag } from "@/components/icons";
+import { SettingsShortcut } from "./settings-shortcut";
+import { MAPPING_SETUP_ANCHOR, type SetupStep } from "@/lib/setup-steps";
+import { scrollToSettingsSection } from "@/lib/connect-banks";
 
 export function scrollToMappingSetup() {
-  document.getElementById(MAPPING_SETUP_ANCHOR)?.scrollIntoView({
-    behavior: "smooth",
-    block: "start",
-  });
+  scrollToSettingsSection(MAPPING_SETUP_ANCHOR);
 }
 
 export function SetupStepList({
   steps,
   startIndex = 1,
-  showAiConnect = false,
 }: {
   steps: readonly SetupStep[];
   startIndex?: number;
-  showAiConnect?: boolean;
 }) {
   return (
     <ol className="setup-steps">
@@ -36,9 +29,6 @@ export function SetupStepList({
               {step.paragraphs.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}
-              {showAiConnect && step.id === "conectar-ia" ? (
-                <AiConnectPanel compact />
-              ) : null}
             </div>
           </div>
         </li>
@@ -47,11 +37,14 @@ export function SetupStepList({
   );
 }
 
-export function MappingSetupSection() {
+export function MappingSetupShortcut({ onOpen }: { onOpen: () => void }) {
   return (
-    <section id={MAPPING_SETUP_ANCHOR} className="mapping-setup">
-      <h2>Mapeamento e IA</h2>
-      <SetupStepList steps={mappingAndAiSetupSteps} showAiConnect />
-    </section>
+    <SettingsShortcut
+      className="mapping-setup-shortcut"
+      icon={Tag}
+      title="O mapeamento e a conexão da IA ficam em Configurações."
+      actionLabel="Abrir configurações"
+      onOpen={onOpen}
+    />
   );
 }

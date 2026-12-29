@@ -11,6 +11,7 @@ import {
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fetchGithubStarsCount } from "./github-stars";
 import { isAppUrl, shouldOpenExternally } from "./navigation-policy";
 import { verifyPluggyCredentials } from "./pluggy-auth";
 import { startPluggyBroker, type PluggyBroker } from "./pluggy-broker";
@@ -284,6 +285,7 @@ function registerIpc(): void {
     await shell.openExternal(url);
     return { ok: true };
   });
+  ipcMain.handle("clara:github-stars", () => fetchGithubStarsCount());
   ipcMain.handle("clara:pluggy-status", () => {
     return pluggyStore?.status() ?? { configured: false, storage: "none" as const };
   });

@@ -22,7 +22,6 @@ import {
   Plant,
   Plus,
   Gauge,
-  GithubLogo,
   SquaresFour,
   Sun,
   Tag,
@@ -42,8 +41,22 @@ import {
 import { ClaraMark } from "./clara-mark";
 import { ClaraType } from "./clara-type";
 import { ClaraAgentFloat } from "./clara-agent-float";
-import { scrollToMappingSetup } from "./setup-steps";
 import { SettingsView } from "./settings-view";
+import { GithubStarsLink } from "./github-stars";
+import {
+  CONNECT_BANKS_ANCHOR,
+  readConnectBanksSkipped,
+  shouldRedirectToConnectBanks,
+  writeConnectBanksSkipped,
+} from "@/lib/connect-banks";
+import { MAPPING_SETUP_ANCHOR } from "@/lib/setup-steps";
+import {
+  readSettingsTabFromLocation,
+  settingsTabForAnchor,
+  subscribeSettingsTab,
+  writeSettingsTabToLocation,
+  type SettingsTab,
+} from "@/lib/settings-tabs";
 import { ClaraAgentView } from "./clara-agent-view";
 import { ClaraAgentVoiceOverlay } from "./clara-agent-voice-overlay";
 import {
@@ -120,11 +133,11 @@ const navigationSections = [
     label: "Principal",
     items: [
       { id: "dashboard", label: "Visão geral", icon: SquaresFour },
-      { id: "clara", label: "Conversar", icon: ChatCircle },
       { id: "transactions", label: "Lançamentos", icon: ArrowsLeftRight },
       { id: "recurring", label: "Recorrentes", icon: CalendarDots },
       { id: "investments", label: "Investimentos", icon: Plant },
       { id: "goals", label: "Metas", icon: Target },
+      { id: "clara", label: "Conversar", icon: ChatCircle },
     ],
   },
   {
@@ -187,8 +200,15 @@ function useClaraTheme() {
 }
 
 export function FinanceApp() {
-  const [view, setView] = useState<View>("dashboard"),
+  const [viewState, setView] = useState<View>("dashboard"),
     [data, setData] = useState<FinanceData | null>(null);
+  const urlSettingsTab = useSyncExternalStore(
+    subscribeSettingsTab,
+    readSettingsTabFromLocation,
+    () => null,
+  );
+  const view = urlSettingsTab ? "settings" : viewState;
+  const settingsTab = urlSettingsTab ?? "geral";
   const [theme, saveTheme] = useClaraTheme();
   const [demoEnabled, saveDemoEnabled] = usePreference(
     "clara-demo-enabled",
@@ -216,6 +236,7 @@ export function FinanceApp() {
     [hidden, setHidden] = useState(false),
     [syncing, setSyncing] = useState(false),
     [commandOpen, setCommandOpen] = useState(false);
+  const firstRunChecked = useRef(false);
   const [commandMounted, setCommandMounted] = useState(false);
   if (commandOpen && !commandMounted) setCommandMounted(true);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(
@@ -304,6 +325,7 @@ export function FinanceApp() {
           else if (key === "m") navigate("goals");
           else if (key === "c") navigate("accounts");
           else if (key === "a") navigate("categories");
+          else if (key === "s") navigate("settings");
         } else if (prefix === "c") {
           if (key === "e")
             setForm({ resource: "transactions", kind: "income" });
@@ -382,7 +404,7 @@ export function FinanceApp() {
       current[section.id] ? current : { ...current, [section.id]: true },
     );
   };
-  const navigate = (next: View) => {
+  const navigate = useCallback((next: View, tab?: SettingsTab) => {
     if (view === "clara" && next !== "clara" && claraAgentHasStarted()) {
       dockClaraAgentToFloat();
     }
@@ -392,7 +414,61 @@ export function FinanceApp() {
     openSectionForView(next);
     setView(next);
     setSidebar(false);
-  };
+    document
+      .querySelector<HTMLElement>(".app-main-viewport")
+      ?.scrollTo({ top: 0 });
+    if (next === "settings") {
+      writeSettingsTabToLocation(
+        tab ?? readSettingsTabFromLocation() ?? "geral",
+      );
+    } else {
+      writeSettingsTabToLocation(null);
+    }
+  }, [view]);
+  const openSettingsTab = useCallback(
+    (tab: SettingsTab) => {
+      navigate("settings", tab);
+    },
+    [navigate],
+  );
+  const openSettingsSection = useCallback(
+    (anchor: string) => {
+      openSettingsTab(settingsTabForAnchor(anchor));
+    },
+    [openSettingsTab],
+  );
+  const changeSettingsTab = useCallback((tab: SettingsTab) => {
+    writeSettingsTabToLocation(tab);
+    document
+      .querySelector<HTMLElement>(".app-main-viewport")
+      ?.scrollTo({ top: 0 });
+  }, []);
+  useEffect(() => {
+    if (firstRunChecked.current) return;
+    const controller = new AbortController();
+    fetch("/api/data?mode=personal", { signal: controller.signal })
+      .then(async (response) => {
+        const json = await response.json();
+        if (!response.ok) return;
+        firstRunChecked.current = true;
+        if (readSettingsTabFromLocation()) return;
+        if (
+          shouldRedirectToConnectBanks({
+            personalAccounts: Array.isArray(json.accounts)
+              ? json.accounts.length
+              : 0,
+            personalConnections: Array.isArray(json.connections)
+              ? json.connections.length
+              : 0,
+            skipped: readConnectBanksSkipped(),
+          })
+        ) {
+          openSettingsSection(CONNECT_BANKS_ANCHOR);
+        }
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [openSettingsSection]);
   const openTransactions = (filters?: { category?: string; type?: string }) => {
     setCategory(filters?.category ?? "all");
     setTxType(filters?.type ?? "all");
@@ -537,9 +613,24 @@ export function FinanceApp() {
         categoryView={categoryView}
         onCategoryViewChange={setCategoryView}
         createRuleKey={categoryRuleCreateKey}
+        onOpenSettings={() => openSettingsSection(MAPPING_SETUP_ANCHOR)}
       />
     ) : view === "settings" ? (
-      <SettingsView />
+      <SettingsView
+        tab={settingsTab}
+        onTabChange={changeSettingsTab}
+        data={props.data}
+        onAddConnection={() => setForm({ resource: "connections" })}
+        onSkipDemo={() => {
+          writeConnectBanksSkipped();
+          if (mode !== "demo") changeMode("demo");
+          navigate("dashboard");
+        }}
+        onUsePersonal={() => changeMode("personal")}
+        onCredentialsChanged={() => setRefresh((value) => value + 1)}
+        sync={sync}
+        syncing={syncing}
+      />
     ) : view === "clara" ? (
       <ClaraAgentView
         data={props.data}
@@ -548,7 +639,12 @@ export function FinanceApp() {
         mutate={mutate}
       />
     ) : (
-      <AccountsView {...props} syncing={syncing} sync={sync} />
+      <AccountsView
+        {...props}
+        syncing={syncing}
+        sync={sync}
+        onOpenConnect={() => openSettingsSection(CONNECT_BANKS_ANCHOR)}
+      />
     )
   ) : null;
   return (
@@ -659,15 +755,7 @@ export function FinanceApp() {
                   ],
                 ]}
               />
-              <a
-                className="icon-button sidebar-help"
-                href="https://github.com/cesaroeduardo/clara-finance"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Abrir projeto no GitHub"
-              >
-                <GithubLogo size={16} />
-              </a>
+              <GithubStarsLink />
             </div>
           </aside>
           <ScrollFade
@@ -719,7 +807,7 @@ export function FinanceApp() {
                     onAddRule={() =>
                       setCategoryRuleCreateKey((key) => key + 1)
                     }
-                    onOpenGuide={scrollToMappingSetup}
+                    onOpenGuide={() => openSettingsSection(MAPPING_SETUP_ANCHOR)}
                     leadingAction={
                       mode === "demo" ? (
                         <DemoStatusTag onClick={() => navigate("accounts")} />
@@ -734,6 +822,9 @@ export function FinanceApp() {
                     syncing={syncing}
                     onDemoChange={(enabled) =>
                       changeMode(enabled ? "demo" : "personal")
+                    }
+                    onOpenConnect={() =>
+                      openSettingsSection(CONNECT_BANKS_ANCHOR)
                     }
                   />
                 )}

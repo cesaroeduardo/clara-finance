@@ -28,3 +28,11 @@ export function shouldOpenExternally(url: string, port: number | null): boolean 
   if (port !== null && isAppUrl(url, port)) return false;
   return true;
 }
+
+export const GITHUB_STARS_API_URL =
+  "https://api.github.com/repos/cesaroeduardo/clara-finance";
+
+/** O desktop só consulta estrelas neste endpoint público. */
+export function isGithubStarsApiUrl(url: string): boolean {
+  return url === GITHUB_STARS_API_URL;
+}
