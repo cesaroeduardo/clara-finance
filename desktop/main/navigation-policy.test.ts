@@ -18,7 +18,7 @@ describe("navegação da janela", () => {
   });
 
   it("abre no navegador só links http(s) sem credencial", () => {
-    assert.equal(isSafeExternalUrl("https://meu.pluggy.ai/"), true);
+    assert.equal(isSafeExternalUrl("https://passport.pluggy.ai/"), true);
     assert.equal(isSafeExternalUrl("http://exemplo.test/doc"), true);
     assert.equal(isSafeExternalUrl("https://user:pass@exemplo.test/"), false);
     assert.equal(isSafeExternalUrl("javascript:alert(1)"), false);

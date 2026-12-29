@@ -12,7 +12,11 @@ import {
   planSchema,
   recurringSchema,
 } from "@/lib/validation";
-import { cleanTransactionDescription } from "@/lib/categorize";
+import {
+  categorizeTransaction,
+  cleanTransactionDescription,
+} from "@/lib/categorize";
+import { categoryFallback, listCategoryRules } from "@/lib/category-rules";
 import { normalizeMatchKey } from "@/lib/recurring";
 import { manageCategoryRule } from "@/lib/manage-category-rules";
 import {
@@ -130,7 +134,7 @@ async function handle(request: NextRequest, context: Context) {
         );
       if (resource === "connections")
         throw new AppError(
-          "A remoção de consentimento deve ser feita no Meu Pluggy.",
+          "A remoção de consentimento deve ser feita no Pluggy Passport.",
         );
 
       if (resource === "categories") {
@@ -189,13 +193,28 @@ async function handle(request: NextRequest, context: Context) {
       )
         throw new AppError("Conta inválida.");
       const previousCategory = existing ? String(existing.category) : null;
-      const categoryChanged = !existing || previousCategory !== row.category;
+      let category = row.category;
+      if (existing?.source === "pluggy") {
+        const fallback = categoryFallback(database, mode);
+        if (row.kind === "transfer" && category === "Sem categoria")
+          category = fallback.transferCategory;
+        if (row.kind !== "transfer" && category === fallback.transferCategory)
+          category = categorizeTransaction(
+            {
+              description: String(existing.description || row.description),
+              kind: row.kind,
+            },
+            listCategoryRules(database, mode),
+            fallback,
+          ).category;
+      }
+      const categoryChanged = !existing || previousCategory !== category;
       if (existing?.source === "pluggy")
         database
           .prepare(
             "UPDATE transactions SET category=?,kind=?,user_categorized=1 WHERE id=? AND mode=?",
           )
-          .run(row.category, row.kind, id, mode);
+          .run(category, row.kind, id, mode);
       else if (existing)
         database
           .prepare(
@@ -230,9 +249,10 @@ async function handle(request: NextRequest, context: Context) {
             row.accountId,
             row.category === "Sem categoria" ? 0 : 1,
           );
-      const categoryRuleSuggestion = categoryChanged
-        ? suggestCategoryRule(database, mode, id, { previousCategory })
-        : null;
+      const categoryRuleSuggestion =
+        categoryChanged && category === row.category
+          ? suggestCategoryRule(database, mode, id, { previousCategory })
+          : null;
       return NextResponse.json(
         { ok: true, id, categoryRuleSuggestion },
         { status: existing ? 200 : 201 },

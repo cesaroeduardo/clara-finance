@@ -95,7 +95,7 @@ async function main() {
     if (!response.ok)
       throw new Error(`Cadastro do webhook recusado: HTTP ${response.status}.`);
     console.log(
-      "Webhook cadastrado na Pluggy. Confira as entregas na página Eventos do Dashboard.",
+      "Webhook cadastrado na Pluggy. Confira as entregas no Passport ou, se a aplicação estiver no Dashboard, na página Eventos.",
     );
     return;
   }
