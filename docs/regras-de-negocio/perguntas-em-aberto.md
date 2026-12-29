@@ -4,7 +4,7 @@ Pontos em que o código, o `main` e os PRs ainda não fecham uma regra única. A
 
 ## PRs ainda fora do main
 
-1. A página Conectar bancos e o redirecionamento sem contas estão só na branch do PR #10, depois do merge das instruções do Passport. No `main`, o passo a passo segue em Contas.
+1. Resolvido pelo PR #15: Conectar bancos, Mapeamento e Conectar IA ficam em Organização, Configurações. A primeira execução sem contas redireciona para lá.
 2. O PR #11 continua aberto. A primeira entrega de transferência interna já está no `main`. A preservação de receita que casa com regra de categoria está só no commit seguinte dessa branch.
 3. O PR #12 (MCP, CLI, Conectar IA) ainda não está no `main`.
 4. O PR #13 (Sem categoria primeiro e diálogo de regra) está aberto e ainda não está no `main`. A branch parte de um `main` anterior ao Passport e às transferências internas. O GitHub marca conflito. O comportamento descrito em Categorias e regras é o do código dessa branch; o merge pode exigir ajuste.

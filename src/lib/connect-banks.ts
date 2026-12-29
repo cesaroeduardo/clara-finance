@@ -1,11 +1,20 @@
 export const CONNECT_BANKS_SKIP_KEY = "clara-connect-banks-skipped";
 
+export const CONNECT_BANKS_ANCHOR = "conectar-bancos";
+export const AI_CONNECT_ANCHOR = "conectar-ia";
+
 export type ConnectStepDetect = "none" | "credentials" | "connection" | "sync";
 
 export type ConnectStep = {
   id: string;
   title: string;
   detect: ConnectStepDetect;
+};
+
+export type SetupStep = {
+  id: string;
+  title: string;
+  paragraphs: readonly string[];
 };
 
 export const CONNECT_BANK_STEPS: ConnectStep[] = [
@@ -42,6 +51,12 @@ export type ConnectBanksState = {
   firstSyncOk: boolean;
 };
 
+export function initialSetupSteps(
+  extra: readonly SetupStep[] = [],
+): Array<ConnectStep | SetupStep> {
+  return [...CONNECT_BANK_STEPS, ...extra];
+}
+
 export function connectStepDone(
   detect: ConnectStepDetect,
   state: ConnectBanksState,
@@ -76,6 +91,13 @@ export function writeConnectBanksSkipped() {
   try {
     localStorage.setItem(CONNECT_BANKS_SKIP_KEY, "1");
   } catch {
-    // A página segue mesmo se o navegador bloquear o armazenamento.
+    // A tela segue mesmo se o navegador bloquear o armazenamento.
   }
+}
+
+export function scrollToSettingsSection(id: string) {
+  document.getElementById(id)?.scrollIntoView({
+    behavior: "smooth",
+    block: "start",
+  });
 }

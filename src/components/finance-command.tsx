@@ -53,7 +53,7 @@ type AppView =
   | "goals"
   | "categories"
   | "accounts"
-  | "connect"
+  | "settings"
   | "clara";
 
 function key(...values: string[]): ShortcutPart[] {
@@ -208,15 +208,6 @@ export function FinanceCommandBar({
         run: () => go("accounts"),
       },
       {
-        id: "nav-connect",
-        section: "Páginas",
-        label: "Conectar bancos",
-        keywords: "pluggy passport bancos conexao client id itemid",
-        icon: <Plugs size={16} />,
-        shortcut: key("G", "B"),
-        run: () => go("connect"),
-      },
-      {
         id: "nav-categories",
         section: "Páginas",
         label: "Categorias",
@@ -224,6 +215,15 @@ export function FinanceCommandBar({
         icon: <Tag size={16} />,
         shortcut: key("G", "A"),
         run: () => go("categories"),
+      },
+      {
+        id: "nav-settings",
+        section: "Páginas",
+        label: "Configurações",
+        keywords: "pluggy passport bancos ia cli conectar",
+        icon: <Plugs size={16} />,
+        shortcut: key("G", "S"),
+        run: () => go("settings"),
       },
       {
         id: "create-income",

@@ -6,12 +6,19 @@ import { FinanceSurface } from "@/components/ui/finance-surface";
 import { ShellHeader } from "@/components/ui/surface";
 import { ArrowSquareOut, Check, Plugs } from "@/components/icons";
 import {
+  CONNECT_BANKS_ANCHOR,
   CONNECT_BANK_STEPS,
   connectStepDone,
   type ConnectBanksState,
 } from "@/lib/connect-banks";
 import type { FinanceData } from "@/lib/types";
-import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 
 function readDesktop() {
   return Boolean(window.claraDesktop);
@@ -30,6 +37,7 @@ const PASSPORT_SUPPORT = "https://passport.pluggy.ai/support";
 const DASHBOARD = "https://dashboard.pluggy.ai";
 const DASHBOARD_GUIDE =
   "https://docs.pluggy.ai/pt/docs/guides/dashboard-connectors";
+const PLUGGY_TERMS = "https://www.pluggy.ai/legal";
 
 type Source = "desktop" | "file" | "env" | "none";
 type Storage = "safe" | "file" | "none";
@@ -69,13 +77,13 @@ function textLink(href: string, label: string) {
 
 function storageNote(access: Access) {
   if (access.source === "desktop" && access.storage === "safe") {
-    return "Conferido. Salvo no cofre do sistema, só neste computador. A Clara manda esses dados só para a Pluggy.";
+    return "Conferido. Salvo no cofre do sistema, só neste computador.";
   }
   if (access.source === "desktop") {
-    return "Conferido. Este computador não ofereceu cofre, então o arquivo ficou na pasta do app. A Clara manda esses dados só para a Pluggy.";
+    return "Conferido. Este computador não ofereceu cofre, então o arquivo ficou na pasta do app.";
   }
   if (access.source === "file") {
-    return "Conferido. Salvo na pasta data deste computador. A Clara manda esses dados só para a Pluggy.";
+    return "Conferido. Salvo na pasta data deste computador.";
   }
   if (access.source === "env") {
     return "A Clara está usando o .env.local. Colar aqui passa a valer no lugar dele, até você apagar.";
@@ -113,38 +121,26 @@ async function readAccess(): Promise<Access> {
 function stepBody(id: string): ReactNode {
   if (id === "passport-account") {
     return (
-      <>
-        <p>
-          O {textLink(PASSPORT, "Pluggy Passport")} (antigo Meu Pluggy) é a
-          conta de pessoa física. O {textLink(DASHBOARD, "Pluggy Dashboard")} é
-          outra conta, para desenvolvedores. Crie ou entre no Passport. A conta
-          do Dashboard não é necessária, e as credenciais do Dashboard não são
-          as do Passport.
-        </p>
-        <p>
-          Abra {textLink(PASSPORT, "passport.pluggy.ai")}, use Criar conta
-          gratuita ou Entrar, e confirme o CPF se o Passport pedir Verificar
-          conta.
-        </p>
-      </>
+      <p>
+        Abra {textLink(PASSPORT, "passport.pluggy.ai")} e crie ou entre na
+        conta. O Passport é a conta pessoal. O Dashboard é outra conta, para
+        desenvolvedores.
+      </p>
     );
   }
   if (id === "connect-bank") {
     return (
       <p>
-        Na primeira verificação, use Conectar e adicionar à carteira. Depois, na
-        Carteira, use Conectar minha conta. A senha do banco fica no Passport.
+        No Passport, conecte o banco na Carteira. Na primeira vez o botão é
+        Conectar e adicionar à carteira.
       </p>
     );
   }
   if (id === "api-access") {
     return (
       <p>
-        No Passport, abra Acesso via API. A opção fica em Conta. Em Criar acesso
-        via API, escolha Criar um time novo, selecione a conexão e clique em
-        Criar acesso. Se a conexão não aparece, conecte o banco na Carteira e
-        depois selecione em Conexões na API. Se Acesso via API não aparecer,
-        fale com o {textLink(PASSPORT_SUPPORT, "suporte do Passport")}.
+        Em Conta, abra Acesso via API, crie o acesso e selecione a conexão. Se
+        ela não aparecer, conecte o banco antes.
       </p>
     );
   }
@@ -152,19 +148,15 @@ function stepBody(id: string): ReactNode {
     return (
       <p>
         No diálogo Suas credenciais, copie o Client ID e o Client secret. Cole
-        os dois no formulário desta página. O secret aparece uma vez. Se perdeu,
-        em Acesso via API use Gerar novo secret. Não use as credenciais do
-        Dashboard.
+        os dois abaixo.
       </p>
     );
   }
   if (id === "connection") {
     return (
       <p>
-        Em Acesso via API, na seção Conexões na API, espere o selo Disponível na
-        API e copie o itemId logo abaixo do banco. Clique em Adicionar conexão e
-        cole esse itemId. Cada banco tem o próprio itemId. Depois sincronize
-        para trazer as contas.
+        Em Conexões na API, copie o itemId da conexão com o selo Disponível na
+        API. Cada banco tem o próprio itemId.
       </p>
     );
   }
@@ -172,11 +164,10 @@ function stepBody(id: string): ReactNode {
 }
 
 function stepLinks(id: string) {
-  if (id === "passport-account") {
+  if (id === "passport-account" || id === "connect-bank") {
     return (
       <div className="pluggy-links">
         {externalLink(PASSPORT, "Passport")}
-        {externalLink(PERSONAL_GUIDE, "Guia oficial")}
       </div>
     );
   }
@@ -184,14 +175,13 @@ function stepLinks(id: string) {
     return (
       <div className="pluggy-links">
         {externalLink(PASSPORT_API_GUIDE, "Guia da API")}
-        {externalLink(PASSPORT_SUPPORT, "Suporte")}
       </div>
     );
   }
   return null;
 }
 
-export function ConnectBanksPage({
+export function ConnectBanksSection({
   data,
   onAddConnection,
   onSkipDemo,
@@ -349,185 +339,201 @@ export function ConnectBanksPage({
   }
 
   return (
-    <div className="connect-banks-page">
-      <FinanceSurface
-        render={<section />}
-        className="finance-card setup-card"
-        header={
-          <ShellHeader
-            as="h2"
-            icon={Plugs}
-            title="Conectar bancos"
-            subtitle="Opcional. A Clara funciona sem a Pluggy."
-          />
-        }
-      >
+    <FinanceSurface
+      render={<section id={CONNECT_BANKS_ANCHOR} />}
+      className="finance-card setup-card"
+      header={
+        <ShellHeader
+          as="h2"
+          icon={Plugs}
+          title="Conectar bancos"
+          subtitle="Opcional. A Clara funciona sem a Pluggy."
+        />
+      }
+    >
+      <p className="pluggy-lead">
+        Conectar os bancos permite o open finance funcionar: a Clara importa
+        saldos e lançamentos automaticamente.
+      </p>
+      <p className="pluggy-lead">
+        A Pluggy não pertence à Clara Finance e a Clara Finance não pertence à
+        Pluggy. A Clara usa o open finance fornecido pela Pluggy e respeita os{" "}
+        {textLink(PLUGGY_TERMS, "termos de serviço da Pluggy")}. As credenciais
+        ficam só neste computador.
+      </p>
+      {data.mode === "demo" ? (
         <p className="pluggy-lead">
-          Siga os passos no Passport e cole aqui o que cada tela pede. Esta
-          página continua em Organização depois da primeira vez.
+          Os dados fictícios estão ligados. Para sincronizar o banco, use seus
+          dados.{" "}
+          <button
+            type="button"
+            className="connect-banks-inline"
+            onClick={onUsePersonal}
+          >
+            Usar meus dados
+          </button>
         </p>
-        {data.mode === "demo" ? (
-          <p className="pluggy-lead">
-            Os dados fictícios estão ligados. Para sincronizar o banco, use seus
-            dados.{" "}
-            <button type="button" className="connect-banks-inline" onClick={onUsePersonal}>
-              Usar meus dados
-            </button>
-          </p>
-        ) : null}
-        <ol className="setup-steps">
-          {CONNECT_BANK_STEPS.map((step, index) => {
-            const done = connectStepDone(step.detect, state);
-            const syncDone = step.id === "connection" && state.firstSyncOk;
-            return (
-              <li
-                key={step.id}
-                className={`setup-step${done || syncDone ? " is-done" : ""}`}
-              >
-                <span className="setup-step-index" aria-hidden="true">
-                  {done || syncDone ? <Check size={12} weight="bold" /> : index + 1}
-                </span>
-                <div className="setup-step-body">
-                  <div className="setup-step-copy">
-                    <h3>{step.title}</h3>
-                    {stepBody(step.id)}
-                    {step.detect !== "none" ? (
-                      <p className="setup-step-status">
-                        {done ? "Concluído" : "Pendente"}
-                        {step.id === "connection"
-                          ? state.firstSyncOk
-                            ? ". Primeira sincronização concluída."
-                            : state.connectionAdded
-                              ? ". Primeira sincronização pendente."
-                              : ""
-                          : ""}
-                      </p>
-                    ) : null}
-                  </div>
-                  {stepLinks(step.id)}
-                  {step.id === "connection" ? (
-                    <div className="pluggy-links">
+      ) : null}
+      <ol className="setup-steps">
+        {CONNECT_BANK_STEPS.map((step, index) => {
+          const done = connectStepDone(step.detect, state);
+          const syncDone = step.id === "connection" && state.firstSyncOk;
+          return (
+            <li
+              key={step.id}
+              className={`setup-step${done || syncDone ? " is-done" : ""}`}
+            >
+              <span className="setup-step-index" aria-hidden="true">
+                {done || syncDone ? <Check size={12} weight="bold" /> : index + 1}
+              </span>
+              <div className="setup-step-body">
+                <div className="setup-step-copy">
+                  <h3>{step.title}</h3>
+                  {stepBody(step.id)}
+                  {step.detect !== "none" ? (
+                    <p className="setup-step-status">
+                      {done ? "Concluído" : "Pendente"}
+                      {step.id === "connection"
+                        ? state.firstSyncOk
+                          ? ". Primeira sincronização concluída."
+                          : state.connectionAdded
+                            ? ". Primeira sincronização pendente."
+                            : ""
+                        : ""}
+                    </p>
+                  ) : null}
+                </div>
+                {stepLinks(step.id)}
+                {step.id === "connection" ? (
+                  <div className="pluggy-links">
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="secondary"
+                      onClick={onAddConnection}
+                    >
+                      Adicionar conexão
+                    </Button>
+                    {state.connectionAdded && state.credentialsSaved ? (
                       <Button
                         type="button"
                         size="xs"
                         variant="secondary"
-                        onClick={onAddConnection}
+                        disabled={syncing}
+                        onClick={sync}
                       >
-                        Adicionar conexão
+                        {syncing ? "Sincronizando..." : "Sincronizar"}
                       </Button>
-                      {state.connectionAdded && state.credentialsSaved ? (
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="secondary"
-                          disabled={syncing}
-                          onClick={sync}
-                        >
-                          {syncing ? "Sincronizando..." : "Sincronizar"}
-                        </Button>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-        {showForm ? (
-          <form className="pluggy-form" onSubmit={save}>
-            <label htmlFor="pluggy-client-id">
-              Client ID
-              <Input
-                id="pluggy-client-id"
-                name="pluggy-client-id"
-                value={clientId}
-                onChange={(event) => setClientId(event.target.value)}
-                placeholder="Passport, Acesso via API, Suas credenciais"
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                maxLength={200}
-                required
-              />
-            </label>
-            <label htmlFor="pluggy-client-secret">
-              Client Secret
-              <Input
-                id="pluggy-client-secret"
-                name="pluggy-client-secret"
-                type="password"
-                value={clientSecret}
-                onChange={(event) => setClientSecret(event.target.value)}
-                placeholder="Passport, Acesso via API, Suas credenciais"
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                maxLength={200}
-                required
-              />
-            </label>
-            <div className="pluggy-actions">
-              <Button type="submit" disabled={busy}>
-                {busy ? "Conferindo..." : "Conferir e salvar"}
-              </Button>
-            </div>
-          </form>
-        ) : null}
-        {access && !canPaste ? (
-          <p className="pluggy-lead">
-            Neste endereço a tela não grava o Client Secret. No computador que
-            roda a Clara, abra por 127.0.0.1 com o acesso pela rede desligado, ou
-            use o .env.local.
-          </p>
-        ) : null}
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {showForm ? (
+        <form className="pluggy-form" onSubmit={save}>
+          <label htmlFor="pluggy-client-id">
+            Client ID
+            <Input
+              id="pluggy-client-id"
+              name="pluggy-client-id"
+              value={clientId}
+              onChange={(event) => setClientId(event.target.value)}
+              placeholder="Passport, Acesso via API, Suas credenciais"
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              maxLength={200}
+              required
+            />
+          </label>
+          <label htmlFor="pluggy-client-secret">
+            Client Secret
+            <Input
+              id="pluggy-client-secret"
+              name="pluggy-client-secret"
+              type="password"
+              value={clientSecret}
+              onChange={(event) => setClientSecret(event.target.value)}
+              placeholder="Passport, Acesso via API, Suas credenciais"
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              maxLength={200}
+              required
+            />
+          </label>
+          <div className="pluggy-actions">
+            <Button type="submit" disabled={busy}>
+              {busy ? "Conferindo..." : "Conferir e salvar"}
+            </Button>
+          </div>
+        </form>
+      ) : null}
+      {access && !canPaste ? (
         <p className="pluggy-lead">
-          Guias e suporte: {textLink(PASSPORT, "passport.pluggy.ai")},{" "}
-          {textLink(PASSPORT_API_GUIDE, "guia da API")},{" "}
+          Neste endereço a tela não grava o Client Secret. No computador que
+          roda a Clara, abra por 127.0.0.1, ou use o .env.local.
+        </p>
+      ) : null}
+      <details className="setup-more">
+        <summary>Saiba mais</summary>
+        <p>
+          As credenciais do Dashboard não servem no Passport. Não cole aqui o
+          Client ID nem o Client Secret copiados em dashboard.pluggy.ai.
+        </p>
+        <p>
+          O secret aparece uma vez. Se perdeu, em Acesso via API use Gerar novo
+          secret.
+        </p>
+        <p>
+          Guias: {textLink(PASSPORT_API_GUIDE, "guia da API do Passport")},{" "}
           {textLink(PERSONAL_GUIDE, "guia oficial de uso pessoal")} e{" "}
-          {textLink(PASSPORT_SUPPORT, "passport.pluggy.ai/support")}.
+          {textLink(PASSPORT_SUPPORT, "suporte do Passport")}.
         </p>
-        <p className="pluggy-lead">
-          Se você já tem aplicação de desenvolvedor no Dashboard ou integração
-          empresarial, o Dashboard continua valendo. Essa conta é diferente da
-          conta do Passport. A autorização MeuPluggy nesse caso dura 1 ano e se
-          renova em Aplicações, app, Demo, Conectar Conta, MeuPluggy.
+        <p>
+          O Dashboard só vale se você já tem aplicação de desenvolvedor ou
+          integração empresarial. Nesse caso, a autorização MeuPluggy dura 1
+          ano e se renova em Aplicações, app, Demo, Conectar Conta, MeuPluggy.
         </p>
-        <div className="pluggy-links setup-dashboard-links">
+        <div className="pluggy-links">
           {externalLink(DASHBOARD, "Dashboard")}
           {externalLink(DASHBOARD_GUIDE, "Onde clicar")}
         </div>
-        {note ? <p className="pluggy-status">{note}</p> : null}
-        {error ? (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
+      </details>
+      {note ? <p className="pluggy-status">{note}</p> : null}
+      {error ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className="pluggy-actions pluggy-footer">
+        {configured && canPaste && !showForm ? (
+          <Button type="button" variant="secondary" onClick={() => setEditing(true)}>
+            Trocar credenciais
+          </Button>
         ) : null}
-        <div className="pluggy-actions pluggy-footer">
-          {configured && canPaste && !showForm ? (
-            <Button type="button" variant="secondary" onClick={() => setEditing(true)}>
-              Trocar credenciais
-            </Button>
-          ) : null}
-          {access && (access.source === "desktop" || access.source === "file") ? (
-            <Button type="button" variant="ghost" disabled={busy} onClick={clearSaved}>
-              Apagar credenciais salvas
-            </Button>
-          ) : null}
-          {personalEmpty || data.mode === "demo" ? (
-            <Button type="button" variant="ghost" onClick={onSkipDemo}>
-              Explorar com dados de demonstração
-            </Button>
-          ) : null}
-        </div>
-      </FinanceSurface>
-    </div>
+        {access && (access.source === "desktop" || access.source === "file") ? (
+          <Button type="button" variant="ghost" disabled={busy} onClick={clearSaved}>
+            Apagar credenciais salvas
+          </Button>
+        ) : null}
+        {personalEmpty || data.mode === "demo" ? (
+          <Button type="button" variant="ghost" onClick={onSkipDemo}>
+            Explorar com dados de demonstração
+          </Button>
+        ) : null}
+      </div>
+    </FinanceSurface>
   );
 }
 
 export function ConnectBanksShortcut({ onOpen }: { onOpen: () => void }) {
   return (
     <div className="connect-banks-shortcut">
-      <p>Conecte o banco pelo Pluggy Passport.</p>
+      <p>Conecte o banco em Configurações.</p>
       <Button type="button" size="sm" variant="secondary" onClick={onOpen}>
         Conectar bancos
       </Button>

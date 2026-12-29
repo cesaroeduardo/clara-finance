@@ -1,6 +1,16 @@
 import { test, expect } from "@playwright/test";
 
-test.use({ storageState: { cookies: [], origins: [] } });
+test.use({
+  storageState: {
+    cookies: [],
+    origins: [
+      {
+        origin: "http://127.0.0.1:3014",
+        localStorage: [{ name: "clara-connect-banks-skipped", value: "1" }],
+      },
+    ],
+  },
+});
 
 test("dados ficticios sao opcionais e controlados em Contas", async ({
   page,

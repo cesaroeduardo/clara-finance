@@ -79,7 +79,7 @@ import {
 } from "./finance-motion";
 import type { FormState, Mutate } from "./finance-form";
 import { ConnectBanksShortcut } from "./pluggy-setup";
-import { MappingSetupSection } from "./setup-steps";
+import { MappingSetupShortcut } from "./setup-steps";
 import type {
   Account,
   Category,
@@ -3756,10 +3756,12 @@ export function CategoriesView({
   categoryView,
   onCategoryViewChange,
   createRuleKey = 0,
+  onOpenSettings,
 }: Props & {
   categoryView: CategoryViewState;
   onCategoryViewChange: (value: CategoryViewState) => void;
   createRuleKey?: number;
+  onOpenSettings?: () => void;
 }) {
   const categories = data.categories;
   const isConfig = categoryView.view === "configuration";
@@ -3849,7 +3851,7 @@ export function CategoriesView({
         />
       )}
     </FinanceSurface>
-    <MappingSetupSection />
+    {onOpenSettings ? <MappingSetupShortcut onOpen={onOpenSettings} /> : null}
     </>
   );
 }
@@ -3949,16 +3951,17 @@ export function AccountsHeader({
 export function AccountsView({
   data,
   openForm,
-  navigate,
   sync,
   syncing,
+  onOpenConnect,
 }: Props & {
   sync: () => void;
   syncing: boolean;
+  onOpenConnect: () => void;
 }) {
   return (
     <>
-      <ConnectBanksShortcut onOpen={() => navigate("connect")} />
+      <ConnectBanksShortcut onOpen={onOpenConnect} />
       <div className="accounts-layout">
         <FinanceSurface
           render={<section />}

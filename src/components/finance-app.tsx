@@ -13,7 +13,6 @@ import {
   ArrowsLeftRight,
   Bank,
   CalendarDots,
-  Plugs,
   CaretDown,
   ChatCircle,
   Eye,
@@ -43,8 +42,15 @@ import {
 import { ClaraMark } from "./clara-mark";
 import { ClaraType } from "./clara-type";
 import { ClaraAgentFloat } from "./clara-agent-float";
-import { scrollToMappingSetup } from "./setup-steps";
 import { SettingsView } from "./settings-view";
+import {
+  CONNECT_BANKS_ANCHOR,
+  readConnectBanksSkipped,
+  scrollToSettingsSection,
+  shouldRedirectToConnectBanks,
+  writeConnectBanksSkipped,
+} from "@/lib/connect-banks";
+import { MAPPING_SETUP_ANCHOR } from "@/lib/setup-steps";
 import { ClaraAgentView } from "./clara-agent-view";
 import { ClaraAgentVoiceOverlay } from "./clara-agent-voice-overlay";
 import {
@@ -107,12 +113,6 @@ import {
 import { mountClaraAgentTools } from "@/lib/clara-agent-bridge";
 import type { FinanceData } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import {
-  readConnectBanksSkipped,
-  shouldRedirectToConnectBanks,
-  writeConnectBanksSkipped,
-} from "@/lib/connect-banks";
-import { ConnectBanksPage } from "./pluggy-setup";
 export type View =
   | "dashboard"
   | "transactions"
@@ -121,7 +121,6 @@ export type View =
   | "goals"
   | "categories"
   | "accounts"
-  | "connect"
   | "settings"
   | "clara";
 const navigationSections = [
@@ -142,7 +141,6 @@ const navigationSections = [
     label: "Organização",
     items: [
       { id: "accounts", label: "Contas", icon: Bank },
-      { id: "connect", label: "Conectar bancos", icon: Plugs },
       { id: "categories", label: "Categorias", icon: Tag },
       { id: "settings", label: "Configurações", icon: Gauge },
     ],
@@ -230,6 +228,7 @@ export function FinanceApp() {
     [hidden, setHidden] = useState(false),
     [syncing, setSyncing] = useState(false),
     [commandOpen, setCommandOpen] = useState(false);
+  const firstRunChecked = useRef(false);
   const [commandMounted, setCommandMounted] = useState(false);
   if (commandOpen && !commandMounted) setCommandMounted(true);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(
@@ -317,8 +316,8 @@ export function FinanceApp() {
           else if (key === "i") navigate("investments");
           else if (key === "m") navigate("goals");
           else if (key === "c") navigate("accounts");
-          else if (key === "b") navigate("connect");
           else if (key === "a") navigate("categories");
+          else if (key === "s") navigate("settings");
         } else if (prefix === "c") {
           if (key === "e")
             setForm({ resource: "transactions", kind: "income" });
@@ -408,37 +407,38 @@ export function FinanceApp() {
     setView(next);
     setSidebar(false);
   }, [view]);
-  const connectRedirectDone = useRef(false);
+  const openSettingsSection = useCallback(
+    (anchor: string) => {
+      navigate("settings");
+      window.setTimeout(() => scrollToSettingsSection(anchor), 0);
+    },
+    [navigate],
+  );
   useEffect(() => {
-    if (!data || connectRedirectDone.current) return;
-    let cancelled = false;
-    const decide = async () => {
-      let personalAccounts = data.accounts.length;
-      let personalConnections = data.connections.length;
-      if (data.mode !== "personal") {
-        const response = await fetch("/api/data?mode=personal");
-        const json = (await response.json()) as FinanceData;
+    if (firstRunChecked.current) return;
+    const controller = new AbortController();
+    fetch("/api/data?mode=personal", { signal: controller.signal })
+      .then(async (response) => {
+        const json = await response.json();
         if (!response.ok) return;
-        personalAccounts = json.accounts.length;
-        personalConnections = json.connections.length;
-      }
-      if (cancelled) return;
-      connectRedirectDone.current = true;
-      if (
-        shouldRedirectToConnectBanks({
-          personalAccounts,
-          personalConnections,
-          skipped: readConnectBanksSkipped(),
-        })
-      ) {
-        navigate("connect");
-      }
-    };
-    void decide();
-    return () => {
-      cancelled = true;
-    };
-  }, [data, navigate]);
+        firstRunChecked.current = true;
+        if (
+          shouldRedirectToConnectBanks({
+            personalAccounts: Array.isArray(json.accounts)
+              ? json.accounts.length
+              : 0,
+            personalConnections: Array.isArray(json.connections)
+              ? json.connections.length
+              : 0,
+            skipped: readConnectBanksSkipped(),
+          })
+        ) {
+          openSettingsSection(CONNECT_BANKS_ANCHOR);
+        }
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [openSettingsSection]);
   const openTransactions = (filters?: { category?: string; type?: string }) => {
     setCategory(filters?.category ?? "all");
     setTxType(filters?.type ?? "all");
@@ -584,18 +584,10 @@ export function FinanceApp() {
         categoryView={categoryView}
         onCategoryViewChange={setCategoryView}
         createRuleKey={categoryRuleCreateKey}
+        onOpenSettings={() => openSettingsSection(MAPPING_SETUP_ANCHOR)}
       />
     ) : view === "settings" ? (
-      <SettingsView />
-    ) : view === "clara" ? (
-      <ClaraAgentView
-        data={props.data}
-        currentView={view}
-        onNavigate={navigate}
-        mutate={mutate}
-      />
-    ) : view === "connect" ? (
-      <ConnectBanksPage
+      <SettingsView
         data={props.data}
         onAddConnection={() => setForm({ resource: "connections" })}
         onSkipDemo={() => {
@@ -608,8 +600,20 @@ export function FinanceApp() {
         sync={sync}
         syncing={syncing}
       />
+    ) : view === "clara" ? (
+      <ClaraAgentView
+        data={props.data}
+        currentView={view}
+        onNavigate={navigate}
+        mutate={mutate}
+      />
     ) : (
-      <AccountsView {...props} syncing={syncing} sync={sync} />
+      <AccountsView
+        {...props}
+        syncing={syncing}
+        sync={sync}
+        onOpenConnect={() => openSettingsSection(CONNECT_BANKS_ANCHOR)}
+      />
     )
   ) : null;
   return (
@@ -744,10 +748,10 @@ export function FinanceApp() {
             >
               {view !== "clara" ? (
               <div
-                className={`page-heading${view === "accounts" || view === "categories" || view === "connect" || view === "settings" ? " page-heading-organization" : ""}`}
+                className={`page-heading${view === "accounts" || view === "categories" || view === "settings" ? " page-heading-organization" : ""}`}
               >
                 <div
-                  className={`page-heading-start${view === "accounts" || view === "categories" || view === "connect" ? " organization-menu" : ""}`}
+                  className={`page-heading-start${view === "accounts" || view === "categories" ? " organization-menu" : ""}`}
                 >
                   {["dashboard", "transactions", "recurring"].includes(view) ? (
                     <PeriodPicker
@@ -757,7 +761,7 @@ export function FinanceApp() {
                       onShift={changeMonth}
                     />
                   ) : null}
-                  {view !== "accounts" && view !== "categories" && view !== "connect" && view !== "settings" && (
+                  {view !== "accounts" && view !== "categories" && view !== "settings" && (
                     <div className="category-filter">
                       <FieldSelect
                         aria-label="Filtrar por categoria"
@@ -780,7 +784,7 @@ export function FinanceApp() {
                     onAddRule={() =>
                       setCategoryRuleCreateKey((key) => key + 1)
                     }
-                    onOpenGuide={scrollToMappingSetup}
+                    onOpenGuide={() => openSettingsSection(MAPPING_SETUP_ANCHOR)}
                     leadingAction={
                       mode === "demo" ? (
                         <DemoStatusTag onClick={() => navigate("accounts")} />
@@ -793,17 +797,14 @@ export function FinanceApp() {
                     data={props.data}
                     openForm={setForm}
                     syncing={syncing}
-                    onOpenConnect={() => navigate("connect")}
                     onDemoChange={(enabled) =>
                       changeMode(enabled ? "demo" : "personal")
                     }
+                    onOpenConnect={() =>
+                      openSettingsSection(CONNECT_BANKS_ANCHOR)
+                    }
                   />
                 )}
-                {view === "connect" && mode === "demo" ? (
-                  <div className="page-heading-actions">
-                    <DemoStatusTag onClick={() => navigate("accounts")} />
-                  </div>
-                ) : null}
                 {view === "goals" && (
                   <div className="page-heading-actions">
                     {mode === "demo" && (
@@ -819,7 +820,6 @@ export function FinanceApp() {
                 )}
                 {view !== "accounts" &&
                   view !== "categories" &&
-                  view !== "connect" &&
                   view !== "settings" &&
                   view !== "goals" && (
                     <div className="page-heading-actions">
@@ -1045,13 +1045,13 @@ export function FinanceApp() {
             <>
               <ClaraAgentFloat
                 data={data}
-                currentView={view === "connect" ? "accounts" : view}
+                currentView={view}
                 onNavigate={navigate}
                 mutate={mutate}
               />
               <ClaraAgentVoiceOverlay
                 data={data}
-                currentView={view === "connect" ? "accounts" : view}
+                currentView={view}
                 onNavigate={navigate}
                 mutate={mutate}
               />

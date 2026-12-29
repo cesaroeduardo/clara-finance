@@ -3,8 +3,10 @@ import test from "node:test";
 import {
   CONNECT_BANK_STEPS,
   connectStepDone,
+  initialSetupSteps,
   shouldRedirectToConnectBanks,
 } from "../src/lib/connect-banks";
+import { mappingAndAiSetupSteps } from "../src/lib/setup-steps";
 
 test("passos de conectar bancos ficam em lista configurável", () => {
   assert.equal(CONNECT_BANK_STEPS.length, 5);
@@ -18,6 +20,16 @@ test("passos de conectar bancos ficam em lista configurável", () => {
       "connection",
     ],
   );
+});
+
+test("passos de mapeamento e IA entram depois dos passos de bancos", () => {
+  const steps = initialSetupSteps(mappingAndAiSetupSteps);
+  assert.equal(
+    steps.length,
+    CONNECT_BANK_STEPS.length + mappingAndAiSetupSteps.length,
+  );
+  assert.equal(steps[0]?.id, "passport-account");
+  assert.equal(steps.at(-1)?.id, "conectar-ia");
 });
 
 test("status concluído só marca o que dá para detectar", () => {

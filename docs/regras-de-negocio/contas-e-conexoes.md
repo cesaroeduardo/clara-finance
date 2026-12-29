@@ -1,6 +1,6 @@
 # Contas e conexões
 
-Origem: `main`, com o texto do Passport já mesclado pelo PR #10. A página Conectar bancos ainda não está no `main`.
+Origem: PR #10 para o texto do Passport e PR #15 para a localização em Configurações.
 
 ## O que o app guarda
 
@@ -18,29 +18,27 @@ A conexão bancária é opcional. O fluxo de pessoa física é o Pluggy Passport
 - Dashboard: [dashboard.pluggy.ai](https://dashboard.pluggy.ai). Conta de desenvolvedor. Não é necessária para o uso pessoal.
 - As credenciais do Dashboard não são as do Passport.
 
-Passo a passo que a tela mostra no `main` (botão Pluggy em Contas):
+Passo a passo da tela em Organização, Configurações, seção Conectar bancos:
 
 1. Criar conta no Passport.
 2. Conectar o banco.
 3. Abrir Acesso via API.
 4. Criar o acesso, selecionar a conexão e copiar Client ID e Client Secret.
 5. Copiar o itemId da conexão.
-6. Em Contas, Adicionar conexão, colar o itemId.
+6. Em Configurações, na seção Conectar bancos, ou em Contas, Adicionar conexão, colar o itemId.
 
 O itemId não é o Client Secret. Cada banco tem o próprio itemId. Se a pessoa reconectar, o id pode mudar.
 
 Guia oficial: [Uso pessoal com Meu Pluggy](https://docs.pluggy.ai/pt/docs/guides/meu-pluggy-personal-use).
 
-### Página Conectar bancos (ainda não no main)
+### Conectar bancos em Configurações (PR #15)
 
-O commit `feat: move o passo a passo da Pluggy para Conectar bancos` na branch do PR #10, ainda fora do `main`, faz o seguinte:
-
-- Em Organização existe a página Conectar bancos com os passos em array (`CONNECT_BANK_STEPS` em `src/lib/connect-banks.ts`).
-- Na primeira execução, se não houver conta nem conexão pessoal e a pessoa não tiver pulado, o app abre essa página.
+- Conectar os bancos permite o open finance funcionar: a Clara importa saldos e lançamentos automaticamente.
+- A Pluggy não pertence à Clara Finance e a Clara Finance não pertence à Pluggy. A Clara usa o open finance fornecido pela Pluggy e respeita os [termos de serviço da Pluggy](https://www.pluggy.ai/legal).
+- Organização, Configurações reúne Conectar bancos, Mapeamento e Conectar IA. Os passos de bancos ficam em array (`CONNECT_BANK_STEPS` em `src/lib/connect-banks.ts`).
+- Na primeira execução, se não houver conta nem conexão pessoal e a pessoa não tiver pulado, o app abre Configurações na seção Conectar bancos.
 - Dá para pular com Explorar com dados de demonstração. A escolha fica em `localStorage` (`clara-connect-banks-skipped`).
-- Em Contas fica o atalho Conectar bancos.
-
-Enquanto isso não entrar no `main`, o passo a passo continua em Contas, no botão Pluggy. O PR #12 deixa `mappingAndAiSetupSteps` pronto para concatenar depois dos passos de contas, sem criar a página e sem redirecionar.
+- As seções continuam disponíveis em Configurações depois de concluir os passos. Contas e Categorias têm apenas atalhos para lá.
 
 ## Credenciais locais
 

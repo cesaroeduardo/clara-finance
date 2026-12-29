@@ -582,7 +582,7 @@ export function balancesReply(card: ClaraBalancesCard) {
 }
 
 export function emptyBalancesReply() {
-  return "Ainda não vejo nenhuma conta por aqui, meu bem. Conecte um banco em Contas e eu te ajudo.";
+  return "Ainda não vejo nenhuma conta por aqui, meu bem. Conecte um banco em Configurações e eu te ajudo.";
 }
 
 export function netWorthInsight(data: FinanceData): ClaraNetWorthCard {
