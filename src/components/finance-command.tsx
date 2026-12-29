@@ -19,7 +19,6 @@ import {
   Plugs,
   Question,
   SquaresFour,
-  Stack,
   Sun,
   Tag,
   Target,

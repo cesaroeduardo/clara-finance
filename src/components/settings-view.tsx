@@ -31,6 +31,7 @@ export function SettingsView({
   onCredentialsChanged,
   sync,
   syncing,
+  mutate,
 }: {
   tab: SettingsTab;
   onTabChange: (tab: SettingsTab) => void;
