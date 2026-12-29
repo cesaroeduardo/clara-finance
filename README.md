@@ -110,7 +110,7 @@ gemini
 cursor-agent login
 ```
 
-Caminho inverso: cadastre o MCP da Clara no Claude Desktop, no ChatGPT ou no Cursor com `npm run mcp` e a pasta do projeto. Passo a passo em [docs/mapeamento-categorias.md](docs/mapeamento-categorias.md).
+Caminho inverso: cadastre o MCP da Clara no Claude Desktop, no ChatGPT ou no Cursor com `npm run mcp` e a pasta do projeto. Passo a passo em [docs/mapeamento-categorias.md](docs/mapeamento-categorias.md). Regras de negócio para a IA: [docs/README.md](docs/README.md).
 
 Para mapear sem abrir o chat:
 

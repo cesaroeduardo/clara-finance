@@ -7,6 +7,13 @@ import {
   listTransactions,
   setTransactionCategory,
 } from "../src/lib/category-mapping";
+import {
+  claraDocResources,
+  listClaraDocs,
+  readClaraDoc,
+  readClaraDocResource,
+  searchClaraDocs,
+} from "../src/lib/clara-docs";
 import { CLARA_MCP_TOOLS } from "../src/lib/clara-mcp-tools";
 import { resolveDatabasePath } from "../src/lib/database-path";
 
@@ -107,6 +114,36 @@ const tools = [
       required: ["match", "category"],
     },
   },
+  {
+    name: "list_docs",
+    description:
+      "Lista os documentos de regras de negócio e de orquestração da Clara.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "search_docs",
+    description:
+      "Busca um termo nos documentos locais da Clara. Não consulta o SQLite.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string" },
+      },
+      required: ["query"],
+    },
+  },
+  {
+    name: "read_doc",
+    description:
+      "Lê um documento da base local. O caminho é relativo a docs/, por exemplo glossario.md.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: { type: "string" },
+      },
+      required: ["path"],
+    },
+  },
 ];
 
 function send(message: unknown) {
@@ -169,6 +206,9 @@ function callTool(name: string, args: Record<string, unknown>) {
       priority: typeof args.priority === "number" ? args.priority : undefined,
       mode,
     });
+  if (name === "list_docs") return listClaraDocs();
+  if (name === "search_docs") return searchClaraDocs(String(args.query || ""));
+  if (name === "read_doc") return readClaraDoc(String(args.path || ""));
   throw new Error("Ferramenta desconhecida.");
 }
 
@@ -177,7 +217,7 @@ function handle(message: JsonRpc) {
   if (message.method === "initialize") {
     result(message.id, {
       protocolVersion: "2024-11-05",
-      capabilities: { tools: {} },
+      capabilities: { tools: {}, resources: {} },
       serverInfo: { name: "clara-finance-local", version: "0.1.0" },
     });
     return;
@@ -185,6 +225,22 @@ function handle(message: JsonRpc) {
   if (message.method === "notifications/initialized") return;
   if (message.method === "tools/list") {
     result(message.id, { tools });
+    return;
+  }
+  if (message.method === "resources/list") {
+    result(message.id, { resources: claraDocResources() });
+    return;
+  }
+  if (message.method === "resources/read") {
+    const params = message.params || {};
+    try {
+      result(message.id, readClaraDocResource(String(params.uri || "")));
+    } catch (error) {
+      fail(
+        message.id,
+        error instanceof Error ? error.message : "Documento não encontrado.",
+      );
+    }
     return;
   }
   if (message.method === "tools/call") {

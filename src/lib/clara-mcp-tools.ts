@@ -7,6 +7,9 @@ export const CLARA_MCP_TOOLS = [
   "apply_category_rules",
   "set_transaction_category",
   "create_category_rule",
+  "list_docs",
+  "search_docs",
+  "read_doc",
 ] as const;
 
 export const CLARA_MCP_WRITE_TOOLS = [
