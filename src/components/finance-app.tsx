@@ -23,6 +23,7 @@ import {
   Plus,
   GithubLogo,
   SquaresFour,
+  Stack,
   Sun,
   Tag,
   Target,
@@ -85,6 +86,7 @@ import {
   AccountsHeader,
   CategoriesHeader,
 } from "./finance-views";
+import { SettingsView } from "./settings-view";
 import { RecurringView } from "./finance-recurring";
 import { CommandTrigger } from "./finance-command-trigger";
 const FinanceCommandBar = dynamic(() =>
@@ -109,6 +111,7 @@ export type View =
   | "goals"
   | "categories"
   | "accounts"
+  | "settings"
   | "clara";
 const navigationSections = [
   {
@@ -129,6 +132,7 @@ const navigationSections = [
     items: [
       { id: "accounts", label: "Contas", icon: Bank },
       { id: "categories", label: "Categorias", icon: Tag },
+      { id: "settings", label: "Configurações", icon: Stack },
     ],
   },
 ] as const;
@@ -299,6 +303,7 @@ export function FinanceApp() {
           else if (key === "m") navigate("goals");
           else if (key === "c") navigate("accounts");
           else if (key === "a") navigate("categories");
+          else if (key === "s") navigate("settings");
         } else if (prefix === "c") {
           if (key === "e")
             setForm({ resource: "transactions", kind: "income" });
@@ -540,6 +545,8 @@ export function FinanceApp() {
         onNavigate={navigate}
         mutate={mutate}
       />
+    ) : view === "settings" ? (
+      <SettingsView data={props.data} mutate={mutate} />
     ) : (
       <AccountsView {...props} syncing={syncing} sync={sync} />
     )
@@ -676,10 +683,10 @@ export function FinanceApp() {
             >
               {view !== "clara" ? (
               <div
-                className={`page-heading${view === "accounts" || view === "categories" ? " page-heading-organization" : ""}`}
+                className={`page-heading${view === "accounts" || view === "categories" || view === "settings" ? " page-heading-organization" : ""}`}
               >
                 <div
-                  className={`page-heading-start${view === "accounts" || view === "categories" ? " organization-menu" : ""}`}
+                  className={`page-heading-start${view === "accounts" || view === "categories" || view === "settings" ? " organization-menu" : ""}`}
                 >
                   {["dashboard", "transactions", "recurring"].includes(view) ? (
                     <PeriodPicker
@@ -689,7 +696,7 @@ export function FinanceApp() {
                       onShift={changeMonth}
                     />
                   ) : null}
-                  {view !== "accounts" && view !== "categories" && (
+                  {view !== "accounts" && view !== "categories" && view !== "settings" && (
                     <div className="category-filter">
                       <FieldSelect
                         aria-label="Filtrar por categoria"
@@ -744,7 +751,8 @@ export function FinanceApp() {
                 )}
                 {view !== "accounts" &&
                   view !== "categories" &&
-                  view !== "goals" && (
+                  view !== "goals" &&
+                  view !== "settings" && (
                     <div className="page-heading-actions">
                       {mode === "demo" ? (
                         <DemoStatusTag onClick={() => navigate("accounts")} />

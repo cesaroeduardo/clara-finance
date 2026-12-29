@@ -1,4 +1,5 @@
 import type { Account, Connection } from "./types";
+import { matchBankBrand } from "./bank-brands";
 
 /** Conector agregador (Pluggy Passport, antigo Meu Pluggy). Não é o banco de origem. */
 export function isAggregatorInstitution(name?: string | null) {
@@ -61,22 +62,34 @@ export function cleanAccountName(
 }
 
 /** Canal: cartão vs conta (PIX e demais débitos da conta). */
-export function accountChannelLabel(account: Pick<Account, "type" | "name">) {
+export function accountChannelLabel(
+  account: Pick<Account, "type" | "name"> & { originalName?: string | null },
+) {
+  const name = account.originalName || account.name;
   if (account.type === "CREDIT") return "Cartão";
-  if (/poupan/i.test(account.name)) return "Poupança";
+  if (/poupan/i.test(name)) return "Poupança";
   return "Conta";
 }
 
 export function displayInstitution(
-  account: Pick<Account, "institution" | "name" | "itemId">,
+  account: Pick<Account, "institution" | "name" | "itemId"> & {
+    originalName?: string | null;
+  },
   connections: Pick<Connection, "id" | "name">[] = [],
 ) {
+  const connection = connections.find((row) => row.id === account.itemId);
+  const originalName = account.originalName || account.name;
+  const brand = matchBankBrand(
+    account.institution,
+    originalName,
+    connection?.name,
+  );
+  if (brand) return brand.name;
   if (!isAggregatorInstitution(account.institution))
     return account.institution.trim();
-  const connection = connections.find((row) => row.id === account.itemId);
   if (connection && !isAggregatorInstitution(connection.name))
     return connection.name.trim();
-  const text = normalize(`${account.institution} ${account.name}`);
+  const text = normalize(`${account.institution} ${originalName}`);
   if (/nubank|nu\s*pagamentos|ultraviolet/.test(text)) return "Nubank";
   if (/sicredi|visa\s*internacional/.test(text)) return "Sicredi";
   return account.institution.trim() || "Conta";
@@ -90,59 +103,11 @@ export function formatAccountLabel(
   return `${displayInstitution(account, connections)} · ${accountChannelLabel(account)}`;
 }
 
-/** Domínios Logo.dev por instituição (match mais específico primeiro). */
-const institutionDomains: ReadonlyArray<{ match: string; domain: string }> = [
-  { match: "nubank", domain: "nubank.com.br" },
-  { match: "nu pagamentos", domain: "nubank.com.br" },
-  { match: "sicredi", domain: "sicredi.com.br" },
-  { match: "itaú", domain: "itau.com.br" },
-  { match: "itau", domain: "itau.com.br" },
-  { match: "bradesco", domain: "bradesco.com.br" },
-  { match: "santander", domain: "santander.com.br" },
-  { match: "banco do brasil", domain: "bb.com.br" },
-  { match: "banco brasil", domain: "bb.com.br" },
-  { match: "caixa", domain: "caixa.gov.br" },
-  { match: "inter", domain: "bancointer.com.br" },
-  { match: "c6", domain: "c6bank.com.br" },
-  { match: "btg", domain: "btgpactual.com" },
-  { match: "xp", domain: "xpi.com.br" },
-  { match: "clear", domain: "clear.com.br" },
-];
-
-/** Fallback local para preview/demo sem `NEXT_PUBLIC_LOGO_DEV_PUBLISHABLE_KEY`. */
-const institutionLocalLogos: Record<string, string> = {
-  "nubank.com.br": "/institutions/nubank.png",
-  "sicredi.com.br": "/institutions/sicredi.png",
-  "itau.com.br": "/institutions/itau.png",
-  "btgpactual.com": "/institutions/btg.png",
-  "xpi.com.br": "/institutions/xp.png",
-  "clear.com.br": "/institutions/clear.png",
-};
-
-export function institutionDomainFor(institution: string) {
-  const text = normalize(institution || "");
-  for (const rule of institutionDomains) {
-    if (text.includes(normalize(rule.match))) return rule.domain;
-  }
-  return null;
-}
-
-export function institutionLogoUrl(institution: string, size = 64) {
-  const domain = institutionDomainFor(institution);
-  const local = domain ? institutionLocalLogos[domain] || null : null;
-  // Arquivo oficial do Sicredi: sempre local.
-  if (domain === "sicredi.com.br") return local;
-  const token = process.env.NEXT_PUBLIC_LOGO_DEV_PUBLISHABLE_KEY;
-  if (domain && token) {
-    const params = new URLSearchParams({
-      token,
-      size: String(size),
-      format: "png",
-      fallback: "404",
-    });
-    return `https://img.logo.dev/${domain}?${params.toString()}`;
-  }
-  return local;
+export function institutionLogoUrl(
+  institution: string,
+  hints: Array<string | null | undefined> = [],
+) {
+  return matchBankBrand(institution, ...hints)?.logo ?? null;
 }
 
 /** Corrige instituições agregadoras já gravadas, usando o nome da conexão. */

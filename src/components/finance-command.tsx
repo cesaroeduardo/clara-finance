@@ -19,6 +19,7 @@ import {
   Plugs,
   Question,
   SquaresFour,
+  Stack,
   Sun,
   Tag,
   Target,
@@ -53,6 +54,7 @@ type AppView =
   | "goals"
   | "categories"
   | "accounts"
+  | "settings"
   | "clara";
 
 function key(...values: string[]): ShortcutPart[] {
@@ -214,6 +216,15 @@ export function FinanceCommandBar({
         icon: <Tag size={16} />,
         shortcut: key("G", "A"),
         run: () => go("categories"),
+      },
+      {
+        id: "nav-settings",
+        section: "Páginas",
+        label: "Configurações",
+        keywords: "cartoes apelido nome configuracoes",
+        icon: <Stack size={16} />,
+        shortcut: key("G", "S"),
+        run: () => go("settings"),
       },
       {
         id: "create-income",

@@ -23,7 +23,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ScrollFade } from "@/components/ui/scroll-fade";
-import { formatAccountLabel } from "@/lib/accounts";
+import { displayInstitution, formatAccountLabel } from "@/lib/accounts";
+import { InstitutionLogo } from "@/components/institution-logo";
 import { formatMoneyInput, localDate, monthLabel, parseMoney } from "@/lib/format";
 import { AnimatedLabel, MotionSegmentedControl } from "./finance-motion";
 import type { FinanceData } from "@/lib/types";
@@ -373,6 +374,19 @@ export function FinanceForm({
                                 label: formatAccountLabel(
                                   account,
                                   data.connections,
+                                ),
+                                leading: (
+                                  <InstitutionLogo
+                                    institution={displayInstitution(
+                                      account,
+                                      data.connections,
+                                    )}
+                                    hints={[
+                                      account.institution,
+                                      account.originalName || account.name,
+                                    ]}
+                                    size={16}
+                                  />
                                 ),
                               })),
                           ]}
@@ -795,6 +809,19 @@ export function FinanceForm({
                               label: formatAccountLabel(
                                 account,
                                 data.connections,
+                              ),
+                              leading: (
+                                <InstitutionLogo
+                                  institution={displayInstitution(
+                                    account,
+                                    data.connections,
+                                  )}
+                                  hints={[
+                                    account.institution,
+                                    account.originalName || account.name,
+                                  ]}
+                                  size={16}
+                                />
                               ),
                             })),
                         ]}

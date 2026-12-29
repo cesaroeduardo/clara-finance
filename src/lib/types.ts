@@ -61,6 +61,8 @@ export type CategoryRule = {
 export type Account = {
   id: string;
   name: string;
+  originalName?: string;
+  displayName?: string | null;
   institution: string;
   type: string;
   balance: number;

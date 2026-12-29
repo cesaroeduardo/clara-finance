@@ -33,7 +33,12 @@ export function ClaraAgentAccountCard({
     >
       <div className="clara-agent-rich-row">
         <div className="clara-agent-rich-account-mark is-lg">
-          <InstitutionLogo institution={card.institution} size={36} />
+          <InstitutionLogo
+            institution={card.institution}
+            hints={[card.name]}
+            size={36}
+            label={card.institution}
+          />
         </div>
         <div className="clara-agent-rich-copy">
           <p className="clara-agent-rich-title">{card.name}</p>

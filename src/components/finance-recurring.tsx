@@ -22,7 +22,8 @@ import { Amount, MiniStat, StatusTag } from "./finance-views";
 import { CategoryImage, FinanceIcon } from "./finance-icons";
 import { TransactionAvatar } from "./transaction-avatar";
 import type { FormState } from "./finance-form";
-import { formatAccountLabel } from "@/lib/accounts";
+import { displayInstitution, formatAccountLabel } from "@/lib/accounts";
+import { InstitutionLogo } from "@/components/institution-logo";
 import { colorForCategory, imageForCategory } from "@/lib/categorize";
 import { compactMoney, dateLabel } from "@/lib/format";
 import { recurringCycle, type RecurringInstance } from "@/lib/recurring";
@@ -213,7 +214,28 @@ function RecurringTable({
                   className="muted transaction-account-cell"
                   data-label="Conta"
                 >
-                  {accountLabel(data, row.accountId)}
+                  {(() => {
+                    const account = data.accounts.find(
+                      (item) => item.id === row.accountId,
+                    );
+                    if (!account) return "Manual";
+                    return (
+                      <span className="account-label-with-logo">
+                        <InstitutionLogo
+                          institution={displayInstitution(
+                            account,
+                            data.connections,
+                          )}
+                          hints={[
+                            account.institution,
+                            account.originalName || account.name,
+                          ]}
+                          size={18}
+                        />
+                        {formatAccountLabel(account, data.connections)}
+                      </span>
+                    );
+                  })()}
                 </td>
                 <td className="table-date" data-label="Data">
                   {dateLabel(row.date, { year: true })}

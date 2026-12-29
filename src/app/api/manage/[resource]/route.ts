@@ -29,6 +29,7 @@ const resources = [
   "connections",
   "plan",
   "recurrings",
+  "accounts",
 ] as const;
 async function handle(request: NextRequest, context: Context) {
   try {
@@ -48,6 +49,24 @@ async function handle(request: NextRequest, context: Context) {
           status: request.method === "POST" ? 201 : 200,
         },
       );
+    if (resource === "accounts") {
+      if (request.method !== "PATCH")
+        throw new AppError("Contas só aceitam atualização do nome de exibição.");
+      if (typeof body.id !== "string" || !body.id)
+        throw new AppError("Informe o registro a atualizar.");
+      const displayName =
+        typeof body.displayName === "string" ? body.displayName.trim() : "";
+      if (displayName.length > 40)
+        throw new AppError("O nome de exibição pode ter até 40 caracteres.");
+      const existing = database
+        .prepare("SELECT id FROM accounts WHERE id=? AND mode=?")
+        .get(body.id, mode);
+      if (!existing) throw new AppError("Registro não encontrado.", 404);
+      database
+        .prepare("UPDATE accounts SET display_name=? WHERE id=? AND mode=?")
+        .run(displayName || null, body.id, mode);
+      return NextResponse.json({ ok: true, id: body.id });
+    }
     if (resource === "plan") {
       if (request.method === "DELETE")
         throw new AppError("O planejamento não pode ser excluído.");

@@ -70,7 +70,7 @@ export function listPlanMonths(
   return plans;
 }
 
-const SCHEMA_VERSION = 44;
+const SCHEMA_VERSION = 45;
 const globalDb = globalThis as unknown as {
   financeDb?: Database.Database;
   financeDbSchemaVersion?: number;
@@ -1317,6 +1317,16 @@ export function db() {
         .prepare("INSERT INTO schema_migrations(version) VALUES(44)")
         .run();
     })();
+  if (
+    !database.prepare("SELECT 1 FROM schema_migrations WHERE version=45").get()
+  )
+    database.transaction(() => {
+      database.exec("ALTER TABLE accounts ADD COLUMN display_name TEXT");
+      ensureDemoCreditCards(database);
+      database
+        .prepare("INSERT INTO schema_migrations(version) VALUES(45)")
+        .run();
+    })();
   globalDb.financeDb = database;
   globalDb.financeDbSchemaVersion = SCHEMA_VERSION;
   return database;
@@ -1345,6 +1355,32 @@ function removeLegacyGroups(database: Database.Database) {
       "DROP TABLE IF EXISTS groups; INSERT INTO schema_migrations(version) VALUES(20)",
     );
   })();
+}
+
+const DEMO_CREDIT_CARDS = [
+  ["demo-credit-itau", "Personnalité", "Itaú", -18240, "#ec7000", 281760, 300000],
+  ["demo-credit-bradesco", "Visa Gold", "Bradesco", -9640, "#cc092f", 190360, 200000],
+  ["demo-credit-bb", "Ourocard", "Banco do Brasil", -22110, "#003da5", 177890, 200000],
+  ["demo-credit-caixa", "Caixa Elo", "Caixa", -7340, "#0070af", 142660, 150000],
+  ["demo-credit-santander", "Free", "Santander", -12880, "#ec0000", 187120, 200000],
+  ["demo-credit-inter", "Gold", "Inter", -4520, "#ff7a00", 95480, 100000],
+  ["demo-credit-c6", "Carbon", "C6 Bank", -30150, "#242424", 269850, 300000],
+  ["demo-credit-btg", "Black", "BTG Pactual", -41890, "#195ab4", 458110, 500000],
+  ["demo-credit-xp", "Visa Infinite", "XP", -15670, "#111111", 184330, 200000],
+  ["demo-credit-sicoob", "Cabal", "Sicoob", -3890, "#00ae9d", 76110, 80000],
+  ["demo-credit-banrisul", "Banricompras", "Banrisul", -5120, "#0c4da2", 94880, 100000],
+  ["demo-credit-mercadopago", "Mercado Pago", "Mercado Pago", -2760, "#00bcff", 47240, 50000],
+  ["demo-credit-picpay", "PicPay Card", "PicPay", -1980, "#21c25e", 48020, 50000],
+] as const;
+
+function ensureDemoCreditCards(database: Database.Database) {
+  if (!database.prepare("SELECT 1 FROM accounts WHERE mode='demo'").get())
+    return;
+  const insert = database.prepare(
+    `INSERT OR IGNORE INTO accounts(id,mode,name,institution,type,balance,color,available_credit_limit,credit_limit)
+     VALUES(?,'demo',?,?,'CREDIT',?,?,?,?)`,
+  );
+  for (const row of DEMO_CREDIT_CARDS) insert.run(...row);
 }
 
 function seedDemoCompletedGoals(database: Database.Database) {
@@ -1523,6 +1559,7 @@ function seedDemo(database: Database.Database) {
       448500,
       500000,
     );
+    ensureDemoCreditCards(database);
     const add = database.prepare(
       "INSERT INTO transactions(id,mode,description,amount,kind,date,status,category,account_id,installment_number,installment_total) VALUES(?,'demo',?,?,?,?,?,?,?,?,?)",
     );
@@ -2104,9 +2141,14 @@ export function getData(mode: Mode): FinanceData {
     ),
     categoryRules: listCategoryRules(database, mode),
     merchantAssets: listMerchantAssets(database, mode),
-    accounts: query<Account>(
-      "SELECT id,name,institution,type,balance,available_credit_limit AS availableCreditLimit,credit_limit AS creditLimit,color,currency,item_id AS itemId FROM accounts WHERE mode=? ORDER BY rowid",
-    ),
+    accounts: query<
+      Account & { originalName: string; displayName: string | null }
+    >(
+      "SELECT id,name AS originalName,display_name AS displayName,institution,type,balance,available_credit_limit AS availableCreditLimit,credit_limit AS creditLimit,color,currency,item_id AS itemId FROM accounts WHERE mode=? ORDER BY rowid",
+    ).map((row) => ({
+      ...row,
+      name: row.displayName?.trim() || row.originalName,
+    })),
     transactions: query<Transaction>(
       `SELECT id,description,amount,kind,date,status,category,account_id AS accountId,source,currency,
               installment_number AS installmentNumber, installment_total AS installmentTotal,

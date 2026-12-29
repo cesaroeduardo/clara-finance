@@ -2728,17 +2728,52 @@ h1 {
 .bank-logo .institution-logo {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: inherit;
   display: block;
+  padding: 5px;
+  background: #fff;
+}
+.bank-logo .institution-monogram {
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 650;
+  letter-spacing: 0.02em;
 }
 .bank-logo:has(.institution-logo) {
-  background: var(--card) !important;
+  background: #fff !important;
   border: 1px solid var(--border);
   padding: 0;
 }
+.dark .bank-logo:has(.institution-logo) {
+  background: #f4f4f5 !important;
+}
 .bank-logo:has(.institution-logo) .bank-logo-fallback {
   display: none;
+}
+.connection-logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+.account-label-with-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.account-label-with-logo .institution-logo {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  object-fit: contain;
+  background: #fff;
+  padding: 2px;
+  border: 1px solid var(--border);
+}
+.account-label-with-logo .institution-monogram {
+  padding: 0;
+  font-size: 8px;
 }
 .bank-account h3 {
   font-size: 12px;
@@ -6356,4 +6391,86 @@ html.clara-desktop :is(
 ) {
   -webkit-app-region: no-drag;
   app-region: no-drag;
+}
+.settings-view {
+  display: grid;
+  gap: 20px;
+}
+.cards-settings {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+}
+.cards-settings-header h2,
+.cards-settings h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cards-settings-header p,
+.cards-settings-empty,
+.cards-settings-copy p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.cards-settings h3 {
+  margin-top: 18px;
+}
+.cards-settings-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.cards-settings-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.cards-settings-logo {
+  width: 32px;
+  height: 32px;
+}
+.cards-settings-copy {
+  display: grid;
+  gap: 6px;
+}
+.cards-settings-copy strong {
+  font-size: 13px;
+}
+.cards-settings-copy label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.cards-settings-copy input {
+  height: 34px;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  padding: 0 10px;
+  font: inherit;
+}
+.cards-settings-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+@media (max-width: 720px) {
+  .cards-settings-row {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+  .cards-settings-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
 }
