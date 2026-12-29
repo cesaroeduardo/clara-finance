@@ -13,8 +13,12 @@ import { m, useReducedMotion } from "motion/react";
 import { ClaraAgentComposerPlus } from "@/components/clara-agent-composer-plus";
 import { ClaraAgentComposerSend } from "@/components/clara-agent-composer-send";
 import { ClaraAgentGreeting } from "@/components/clara-agent-greeting";
+import { ClaraAgentMarkdown } from "@/components/clara-agent-markdown";
 import { ClaraAgentMessageCard } from "@/components/clara-agent-message-card";
-import { ClaraAgentThinking } from "@/components/clara-agent-thinking";
+import {
+  ClaraAgentThinking,
+  claraAgentWaitingForReply,
+} from "@/components/clara-agent-thinking";
 import { ClaraAgentVoiceRecord } from "@/components/clara-agent-voice-record";
 import { ClaraMark } from "@/components/clara-mark";
 import { ClaraType } from "@/components/clara-type";
@@ -101,6 +105,7 @@ export function ClaraAgentView({
   const composerRef = useRef<HTMLDivElement>(null);
   const inline = presentation === "inline";
   const empty = (messages.length === 0 && !pending) || !inline;
+  const waitingForReply = claraAgentWaitingForReply(pending, messages);
 
   useEffect(() => {
     if (empty) {
@@ -216,9 +221,9 @@ export function ClaraAgentView({
                 <div key={message.id} className="clara-agent-user">
                   <p className="clara-agent-user-text">{message.text}</p>
                 </div>
-              ) : (
+              ) : !message.text && !message.card ? null : (
                 <div key={message.id} className="clara-agent-turn">
-                  <p className="clara-agent-turn-text">{message.text}</p>
+                  {message.text ? <ClaraAgentMarkdown text={message.text} /> : null}
                   {message.card ? (
                     <ClaraAgentMessageCard
                       card={message.card}
@@ -229,7 +234,7 @@ export function ClaraAgentView({
                 </div>
               ),
             )}
-            {pending ? (
+            {waitingForReply ? (
               <div className="clara-agent-turn">
                 <ClaraAgentThinking />
               </div>

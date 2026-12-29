@@ -119,11 +119,10 @@ export function appRoot(cwd = process.cwd()) {
 }
 
 export function claraMcpLaunch(root = appRoot()): McpLaunch {
-  const tsxCli = path.join(root, "node_modules", "tsx", "dist", "cli.mjs");
   const script = path.join(root, "scripts", "clara-mcp.ts");
   return {
     command: process.execPath,
-    args: [tsxCli, script],
+    args: ["--import", "tsx", script],
     cwd: root,
     env: {
       DATABASE_PATH: resolveDatabasePath(root),
@@ -282,6 +281,8 @@ export function buildCodexInvocation(
       "-c",
       `${prefix}.enabled_tools=${tomlStringArray([...CLARA_MCP_TOOLS])}`,
       "-c",
+      `${prefix}.default_tools_approval_mode=${tomlString("approve")}`,
+      "-c",
       `${prefix}.required=true`,
       prompt,
     ],
@@ -408,8 +409,18 @@ export function parseCliLine(provider: AiProviderId, line: string): string {
     }
     if (provider === "codex") {
       const type = String(event.type || "");
-      if (type.includes("agent_message") || type === "item.completed")
-        return textFromUnknown(event.item ?? event);
+      const item =
+        event.item && typeof event.item === "object"
+          ? (event.item as Record<string, unknown>)
+          : event;
+      if (
+        type === "item.completed" &&
+        (item.type === "agent_message" || item.type == null)
+      ) {
+        const phase = typeof item.phase === "string" ? item.phase : "";
+        if (phase && phase !== "final_answer") return "";
+        return typeof item.text === "string" ? item.text : textFromUnknown(item);
+      }
       if (typeof event.text === "string" && type.includes("message"))
         return event.text;
       return "";

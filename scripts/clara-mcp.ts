@@ -14,7 +14,10 @@ import {
   readClaraDocResource,
   searchClaraDocs,
 } from "../src/lib/clara-docs";
-import { CLARA_MCP_TOOLS } from "../src/lib/clara-mcp-tools";
+import {
+  CLARA_MCP_TOOLS,
+  CLARA_MCP_WRITE_TOOLS,
+} from "../src/lib/clara-mcp-tools";
 import { resolveDatabasePath } from "../src/lib/database-path";
 
 process.env.DATABASE_PATH = resolveDatabasePath();
@@ -25,6 +28,26 @@ type JsonRpc = {
   method?: string;
   params?: Record<string, unknown>;
 };
+
+type McpFraming = "ndjson" | "content-length";
+
+const MCP_PROTOCOL_VERSIONS = new Set([
+  "2024-11-05",
+  "2025-03-26",
+  "2025-06-18",
+  "2025-11-25",
+]);
+
+let framing: McpFraming = "ndjson";
+
+function toolAnnotations(name: string) {
+  const write = (CLARA_MCP_WRITE_TOOLS as readonly string[]).includes(name);
+  return {
+    readOnlyHint: !write,
+    destructiveHint: false,
+    openWorldHint: false,
+  };
+}
 
 const tools = [
   {
@@ -39,6 +62,7 @@ const tools = [
         query: { type: "string" },
       },
     },
+    annotations: toolAnnotations("list_transactions"),
   },
   {
     name: "list_categories",
@@ -50,6 +74,7 @@ const tools = [
         mode: { type: "string", enum: ["personal", "demo"] },
       },
     },
+    annotations: toolAnnotations("list_categories"),
   },
   {
     name: "list_rules",
@@ -60,6 +85,7 @@ const tools = [
         mode: { type: "string", enum: ["personal", "demo"] },
       },
     },
+    annotations: toolAnnotations("list_rules"),
   },
   {
     name: "list_uncategorized_transactions",
@@ -72,6 +98,7 @@ const tools = [
         limit: { type: "number" },
       },
     },
+    annotations: toolAnnotations("list_uncategorized_transactions"),
   },
   {
     name: "apply_category_rules",
@@ -83,6 +110,7 @@ const tools = [
         mode: { type: "string", enum: ["personal", "demo"] },
       },
     },
+    annotations: toolAnnotations("apply_category_rules"),
   },
   {
     name: "set_transaction_category",
@@ -97,6 +125,7 @@ const tools = [
       },
       required: ["id", "category"],
     },
+    annotations: toolAnnotations("set_transaction_category"),
   },
   {
     name: "create_category_rule",
@@ -113,12 +142,14 @@ const tools = [
       },
       required: ["match", "category"],
     },
+    annotations: toolAnnotations("create_category_rule"),
   },
   {
     name: "list_docs",
     description:
       "Lista os documentos de regras de negócio e de orquestração da Clara.",
     inputSchema: { type: "object", properties: {} },
+    annotations: toolAnnotations("list_docs"),
   },
   {
     name: "search_docs",
@@ -131,6 +162,7 @@ const tools = [
       },
       required: ["query"],
     },
+    annotations: toolAnnotations("search_docs"),
   },
   {
     name: "read_doc",
@@ -143,14 +175,30 @@ const tools = [
       },
       required: ["path"],
     },
+    annotations: toolAnnotations("read_doc"),
   },
 ];
 
+function negotiateProtocolVersion(requested: unknown) {
+  if (typeof requested === "string" && MCP_PROTOCOL_VERSIONS.has(requested))
+    return requested;
+  return "2025-06-18";
+}
+
+function looksLikeContentLengthFrame(buf: Buffer) {
+  const sample = buf.subarray(0, Math.min(buf.length, 64)).toString("utf8");
+  return /^(?:\uFEFF)?\s*content-length:/i.test(sample);
+}
+
 function send(message: unknown) {
   const json = JSON.stringify(message);
-  const payload = Buffer.from(json, "utf8");
-  process.stdout.write(`Content-Length: ${payload.length}\r\n\r\n`);
-  process.stdout.write(payload);
+  if (framing === "content-length") {
+    const payload = Buffer.from(json, "utf8");
+    process.stdout.write(`Content-Length: ${payload.length}\r\n\r\n`);
+    process.stdout.write(payload);
+    return;
+  }
+  process.stdout.write(`${json}\n`);
 }
 
 function result(id: JsonRpc["id"], value: unknown) {
@@ -216,7 +264,7 @@ function handle(message: JsonRpc) {
   if (!message.method) return;
   if (message.method === "initialize") {
     result(message.id, {
-      protocolVersion: "2024-11-05",
+      protocolVersion: negotiateProtocolVersion(message.params?.protocolVersion),
       capabilities: { tools: {}, resources: {} },
       serverInfo: { name: "clara-finance-local", version: "0.1.0" },
     });
@@ -280,33 +328,36 @@ let buffer = Buffer.alloc(0);
 process.stdin.on("data", (chunk) => {
   buffer = Buffer.concat([buffer, chunk]);
   while (true) {
-    const headerEnd = buffer.indexOf("\r\n\r\n");
-    if (headerEnd === -1) {
-      const newline = buffer.indexOf("\n");
-      if (newline === -1) return;
-      const line = buffer.subarray(0, newline).toString("utf8").trim();
-      buffer = buffer.subarray(newline + 1);
-      if (!line) continue;
+    if (looksLikeContentLengthFrame(buffer)) {
+      const headerEnd = buffer.indexOf("\r\n\r\n");
+      if (headerEnd === -1) return;
+      const header = buffer.subarray(0, headerEnd).toString("utf8");
+      const match = /Content-Length:\s*(\d+)/i.exec(header);
+      if (!match) {
+        buffer = buffer.subarray(headerEnd + 4);
+        continue;
+      }
+      const length = Number(match[1]);
+      const start = headerEnd + 4;
+      if (buffer.length < start + length) return;
+      const body = buffer.subarray(start, start + length).toString("utf8");
+      buffer = buffer.subarray(start + length);
+      framing = "content-length";
       try {
-        handle(JSON.parse(line) as JsonRpc);
+        handle(JSON.parse(body) as JsonRpc);
       } catch {
         fail(null, "JSON inválido.");
       }
       continue;
     }
-    const header = buffer.subarray(0, headerEnd).toString("utf8");
-    const match = /Content-Length:\s*(\d+)/i.exec(header);
-    if (!match) {
-      buffer = buffer.subarray(headerEnd + 4);
-      continue;
-    }
-    const length = Number(match[1]);
-    const start = headerEnd + 4;
-    if (buffer.length < start + length) return;
-    const body = buffer.subarray(start, start + length).toString("utf8");
-    buffer = buffer.subarray(start + length);
+    const newline = buffer.indexOf("\n");
+    if (newline === -1) return;
+    const line = buffer.subarray(0, newline).toString("utf8").trim();
+    buffer = buffer.subarray(newline + 1);
+    if (!line) continue;
+    framing = "ndjson";
     try {
-      handle(JSON.parse(body) as JsonRpc);
+      handle(JSON.parse(line) as JsonRpc);
     } catch {
       fail(null, "JSON inválido.");
     }

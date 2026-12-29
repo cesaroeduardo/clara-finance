@@ -86,7 +86,12 @@ async function streamProviderReply(input: {
     buffer = lines.pop() ?? "";
     for (const line of lines) {
       if (!line.trim()) continue;
-      const event = JSON.parse(line) as { type?: string; text?: string };
+      let event: { type?: string; text?: string };
+      try {
+        event = JSON.parse(line) as { type?: string; text?: string };
+      } catch {
+        continue;
+      }
       if (event.type === "text" && event.text) reply += event.text;
       if (event.type === "done" && event.text) reply = event.text;
       if (event.type === "error" && event.text)
@@ -314,6 +319,27 @@ export function useClaraAgentChat({
         }
 
         return result.reply;
+      } catch (error) {
+        const text =
+          error instanceof Error && error.message
+            ? error.message.replaceAll("—", ",")
+            : "Não consegui responder agora. Confira o login em Configurações.";
+        const messages = getClaraAgentStore().messages;
+        const last = messages[messages.length - 1];
+        if (last?.role === "assistant" && !last.text) {
+          setClaraChatMessages(
+            messages.map((row) =>
+              row.id === last.id ? { ...row, text } : row,
+            ),
+          );
+        } else {
+          appendClaraChatMessages({
+            id: nextId(),
+            role: "assistant",
+            text,
+          });
+        }
+        return text;
       } finally {
         setClaraPending(false);
       }

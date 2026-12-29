@@ -96,7 +96,7 @@ DATABASE_PATH="/caminho/finances.sqlite" npm run map -- uncategorized
 
 ### MCP local
 
-O servidor MCP fala só com o SQLite local, pela entrada e saída do processo. Não abre porta na rede.
+O servidor MCP fala só com o SQLite local, pela entrada e saída do processo. Não abre porta na rede. Aceita JSON por linha e Content-Length, e responde no mesmo formato.
 
 ```bash
 npm run mcp

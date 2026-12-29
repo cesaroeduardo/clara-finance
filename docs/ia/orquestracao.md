@@ -24,7 +24,7 @@ O prompt de sistema manda ler esses docs. Não copie o texto dos docs para outro
 
 ## Ferramentas MCP
 
-Servidor: `npm run mcp`. Nome: `clara-finance`. Transporte: stdio, JSON-RPC. Sem porta de rede.
+Servidor: `npm run mcp`. Nome: `clara-finance`. Transporte: stdio, JSON-RPC. Sem porta de rede. O servidor lê JSON por linha e Content-Length, e responde no mesmo enquadramento do cliente. A conversa sobe o MCP com `node --import tsx`.
 
 Modo omitido vale `personal`. Limite de lista: padrão 100, máximo 500.
 
@@ -150,7 +150,7 @@ A Clara monta o comando. A pessoa só escolhe a CLI em Configurações, Conectar
 | CLI         | Como a Clara chama                                                                                                                           | MCP                                                 | Observação                                                    |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------- |
 | Claude Code | `claude -p` com `stream-json`, `--mcp-config`, `--strict-mcp-config`, `--allowedTools` só das ferramentas da Clara, `--append-system-prompt` | arquivo temporário `claude-mcp.json`                | Ferramentas nativas da CLI ficam desligadas (`--tools` vazio) |
-| Codex CLI   | `codex exec --json`, sandbox `read-only`, `--ephemeral`, `--ignore-user-config`                                                              | `-c mcp_servers.clara-finance...` e `enabled_tools` | O prompt vai no argumento. A persona entra no texto do pedido |
+| Codex CLI   | `codex exec --json`, sandbox `read-only`, `--ephemeral`, `--ignore-user-config`                                                              | `-c mcp_servers.clara-finance...`, `enabled_tools` e `default_tools_approval_mode=approve` | O prompt vai no argumento. A persona entra no texto do pedido |
 | Gemini CLI  | `gemini -p` com `stream-json`, `--allowed-mcp-server-names clara-finance`                                                                    | `.gemini/settings.json` temporário, `includeTools`  | Login detectado por arquivo em `~/.gemini`                    |
 | Cursor CLI  | `cursor-agent -p` (ou `agent`), `stream-json`, `--mode ask`, `--approve-mcps`                                                                | `.cursor/mcp.json` temporário                       | Workspace é a pasta temporária da chamada                     |
 

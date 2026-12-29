@@ -112,6 +112,12 @@ test("monta o comando headless documentado de cada CLI", () => {
     codex.args.some((arg) => arg.startsWith("mcp_servers.clara-finance.command=")),
     true,
   );
+  assert.equal(
+    codex.args.includes(
+      'mcp_servers.clara-finance.default_tools_approval_mode="approve"',
+    ),
+    true,
+  );
 
   const gemini = buildGeminiInvocation("oi", launch, work);
   assert.deepEqual(gemini.args.slice(0, 4), [
@@ -157,6 +163,30 @@ test("lê a saída em streaming de cada CLI", () => {
       }),
     ),
     "Oi",
+  );
+  assert.equal(
+    parseCliLine(
+      "codex",
+      JSON.stringify({
+        type: "item.completed",
+        item: {
+          type: "agent_message",
+          text: "Vou consultar.",
+          phase: "commentary",
+        },
+      }),
+    ),
+    "",
+  );
+  assert.equal(
+    parseCliLine(
+      "codex",
+      JSON.stringify({
+        type: "item.completed",
+        item: { type: "agent_message", text: "17", phase: "final_answer" },
+      }),
+    ),
+    "17",
   );
   assert.equal(
     parseCliLine(

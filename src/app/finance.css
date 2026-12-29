@@ -5669,6 +5669,64 @@ html:not(.dark) .clara-agent-float-body {
 .clara-agent-turn-text {
   color: color-mix(in srgb, var(--foreground) 88%, transparent);
 }
+.clara-agent-md {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+.clara-agent-md .clara-agent-turn-text {
+  white-space: pre-wrap;
+}
+.clara-agent-md-heading {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+.clara-agent-md-heading.is-compact,
+.clara-agent-md.is-compact .clara-agent-md-heading {
+  font-size: 14px;
+}
+.clara-agent-md-list {
+  margin: 0;
+  padding-left: 1.15em;
+  color: color-mix(in srgb, var(--foreground) 88%, transparent);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.clara-agent-md-list.is-compact,
+.clara-agent-md.is-compact .clara-agent-md-list {
+  font-size: 14px;
+}
+.clara-agent-md code {
+  font-size: 0.92em;
+}
+.clara-agent-md-table-wrap {
+  overflow-x: auto;
+}
+.clara-agent-md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.clara-agent-md-table th,
+.clara-agent-md-table td {
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+.clara-agent-md-table th {
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+.clara-agent-md-table td:last-child,
+.clara-agent-md-table th:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 .clara-agent-thinking {
   max-width: 100%;
 }
@@ -6039,6 +6097,10 @@ html:not(.dark) .clara-agent-float-body {
   padding-top: 2px;
   border-top: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
 }
+.clara-agent-md .clara-agent-rich-list {
+  padding-top: 0;
+  border-top: 0;
+}
 .clara-agent-rich-list-label {
   margin: 0 0 8px;
   font-size: 11px;
@@ -6365,7 +6427,8 @@ html.dark .clara-agent-cursor-type.brand-type {
   gap: 14px;
 }
 .clara-agent-user.is-compact .clara-agent-user-text,
-.clara-agent-turn.is-compact .clara-agent-turn-text {
+.clara-agent-turn.is-compact .clara-agent-turn-text,
+.clara-agent-turn.is-compact .clara-agent-md-list {
   font-size: 14px;
 }
 .clara-agent-user.is-compact .clara-agent-user-text {
