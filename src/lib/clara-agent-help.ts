@@ -109,6 +109,12 @@ export const CLARA_HELP_PROMPTS: ClaraHelpPrompt[] = [
     detail: "Navega para o extrato de entradas e saídas.",
   },
   {
+    id: "rules",
+    label: "Regras de negócio",
+    prompt: "Onde estão as regras de negócio?",
+    detail: "Aponta a pasta docs/. A leitura completa pede uma CLI conectada.",
+  },
+  {
     id: "help",
     label: "Ajuda",
     prompt: "/help",

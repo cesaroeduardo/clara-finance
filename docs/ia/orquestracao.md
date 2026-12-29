@@ -1,0 +1,176 @@
+# Orquestração da IA
+
+Origem: PR #12 para MCP, CLI e prompt. As ferramentas de documentação entram nesta entrega de docs, em cima do PR #12.
+
+## Papel do assistente
+
+A Clara responde em português do Brasil, com a persona de `docs/ia/prompt-sistema.md`.
+
+Há dois cérebros:
+
+- Sem CLI selecionada: assistente local. Ele responde perguntas já mapeadas (saldos, ritmo, metas, navegação). Não chama o MCP. Se a pessoa perguntar regra de negócio, aponta para `docs/` e para a conexão de uma CLI.
+- Com CLI selecionada: a Clara executa `claude`, `codex`, `gemini` ou `cursor-agent` neste computador, em modo não interativo, e passa o MCP local.
+
+A IA externa (Claude Desktop, Cursor, Codex CLI cadastrado à mão) usa o mesmo MCP: `npm run mcp`.
+
+## Como ler a base
+
+1. `list_docs` para ver os arquivos.
+2. `search_docs` com o termo da dúvida.
+3. `read_doc` no caminho relativo, por exemplo `regras-de-negocio/categorias-e-regras.md`.
+4. Só então consulte lançamento ou proponha mudança.
+
+O prompt de sistema manda ler esses docs. Não copie o texto dos docs para outro arquivo de código.
+
+## Ferramentas MCP
+
+Servidor: `npm run mcp`. Nome: `clara-finance`. Transporte: stdio, JSON-RPC. Sem porta de rede.
+
+Modo omitido vale `personal`. Limite de lista: padrão 100, máximo 500.
+
+Valores de `amount` estão em centavos.
+
+### list_docs
+
+- Entrada: nenhuma obrigatória.
+- Saída: lista `{ path, title }` dos arquivos da base em `docs/`.
+- Efeito: leitura de arquivos do repositório. Não lê o SQLite.
+
+### search_docs
+
+- Entrada: `query` (texto).
+- Saída: trechos com caminho, título e linha.
+- Efeito: leitura. Não altera dado.
+
+### read_doc
+
+- Entrada: `path` relativo dentro de `docs/`, por exemplo `glossario.md`.
+- Saída: `{ path, text }`.
+- Efeito: leitura. Caminho fora de `docs/` é recusado.
+
+### list_transactions
+
+- Entrada: `mode` (`personal` ou `demo`), `limit`, `query` (trecho da descrição).
+- Saída: lançamentos com `id`, `description`, `amount`, `kind`, `date`, `category`, `accountId`, `source`, `userCategorized`.
+- Efeito: leitura do SQLite. Não apaga.
+
+### list_categories
+
+- Entrada: `mode`.
+- Saída: `id`, `name`, `taxonomyKey`.
+- Efeito: leitura.
+
+### list_rules
+
+- Entrada: `mode`.
+- Saída: regras com categoria, texto, operador, prioridade e se está ativa.
+- Efeito: leitura.
+
+### list_uncategorized_transactions
+
+- Entrada: `mode`, `limit`.
+- Saída: lançamentos em Sem categoria, categoria vazia ou nula.
+- Efeito: leitura. Pode incluir lançamento já marcado como manual se a categoria ainda for Sem categoria.
+
+### apply_category_rules
+
+- Entrada: `mode`.
+- Saída: `{ examined, updated }`.
+- Efeito: grava categoria só em lançamento com `user_categorized=0` e ainda em Sem categoria. Não muda tipo. Não desfaz escolha manual.
+
+### set_transaction_category
+
+- Entrada: `id`, `category`, `mode` opcional.
+- Saída: `{ ok, id, category }`.
+- Efeito: grava a categoria e `user_categorized=1`. A categoria precisa existir. Não muda o tipo. Não cria regra.
+
+### create_category_rule
+
+- Entrada: `match`, `category`, `operator` (`contains` ou `equals`, padrão `contains`), `priority` (padrão 100), `mode`.
+- Saída: regra criada e resultado de `apply_category_rules`.
+- Efeito: grava a regra e reaplica regras nos Sem categoria não manuais.
+
+Não há ferramenta para apagar lançamento, categoria, regra, conta ou conexão. Não há ferramenta para sincronizar a Pluggy, ler credencial ou mudar tipo do lançamento.
+
+## Fluxos recomendados
+
+### Tirar dúvida de regra
+
+1. `search_docs` ou `read_doc`.
+2. Se a dúvida depender de dado desta máquina, `list_transactions` ou `list_rules`.
+3. Responder com a regra e, se houver número, só o número lido.
+
+### Mapear Sem categoria
+
+1. `list_categories` e `list_rules`.
+2. `list_uncategorized_transactions`.
+3. Agrupar por padrão da descrição (mesmo trecho estável, por exemplo o nome da loja).
+4. Propor categoria e regra. Mostrar quantos lançamentos cada regra pegaria. Não gravar ainda.
+5. Pedir confirmação.
+6. Com o sim: `create_category_rule` ou `set_transaction_category` nos casos isolados. O MCP não abre o diálogo Sim/Não da tela (PR #13). A confirmação na conversa faz esse papel.
+7. `list_uncategorized_transactions` de novo e dizer o que restou.
+
+### Corrigir um lançamento
+
+1. `list_transactions` com a descrição.
+2. Confirmar id, categoria atual e se `userCategorized` já é verdadeiro.
+3. Pedir confirmação.
+4. `set_transaction_category`.
+5. Se a pessoa quiser repetir no futuro, propor regra e só criar depois de outro sim.
+
+### Aplicar regras já salvas
+
+1. `list_rules` e `list_uncategorized_transactions` (isto é a conferência prévia: não há dry-run na ferramenta).
+2. Pedir confirmação, dizendo que só Sem categoria sem marca manual muda.
+3. `apply_category_rules`.
+4. Listar de novo e informar `examined` e `updated`.
+
+## Limites
+
+- Nunca apagar.
+- Nunca mexer em lançamento com `userCategorized` verdadeiro sem pedido explícito. `set_transaction_category` marca manual: não use para "só testar".
+- Mudança em massa: listar, propor, esperar confirmação, aplicar, verificar.
+- Não inventar número, categoria ou regra.
+- Não sincronizar, não pedir segredo, não enviar o SQLite.
+- Não tratar transferência interna como despesa.
+- Não misturar modo pessoal e demo.
+- Se a regra estiver em Perguntas em aberto, diga isso.
+
+## Dúvidas ambíguas
+
+- Se faltar período, conta ou modo, pergunte. Não assuma o mês nem o valor.
+- Se a descrição puder ser despesa ou transferência interna, mostre os dois e pergunte. Não marque transferência pelo MCP: essa ferramenta não existe. Oriente o menu do lançamento.
+- Se duas categorias servirem, proponha as duas e espere a escolha.
+- Se o pedido for "organize tudo", comece pelo fluxo de Sem categoria e não crie regra sem o sim.
+
+## Diferenças entre CLIs
+
+A Clara monta o comando. A pessoa só escolhe a CLI em Configurações, Conectar IA.
+
+| CLI         | Como a Clara chama                                                                                                                           | MCP                                                 | Observação                                                    |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------- |
+| Claude Code | `claude -p` com `stream-json`, `--mcp-config`, `--strict-mcp-config`, `--allowedTools` só das ferramentas da Clara, `--append-system-prompt` | arquivo temporário `claude-mcp.json`                | Ferramentas nativas da CLI ficam desligadas (`--tools` vazio) |
+| Codex CLI   | `codex exec --json`, sandbox `read-only`, `--ephemeral`, `--ignore-user-config`                                                              | `-c mcp_servers.clara-finance...` e `enabled_tools` | O prompt vai no argumento. A persona entra no texto do pedido |
+| Gemini CLI  | `gemini -p` com `stream-json`, `--allowed-mcp-server-names clara-finance`                                                                    | `.gemini/settings.json` temporário, `includeTools`  | Login detectado por arquivo em `~/.gemini`                    |
+| Cursor CLI  | `cursor-agent -p` (ou `agent`), `stream-json`, `--mode ask`, `--approve-mcps`                                                                | `.cursor/mcp.json` temporário                       | Workspace é a pasta temporária da chamada                     |
+
+Todas recebem o mesmo prompt montado por `buildChatPrompt`: texto de `docs/ia/prompt-sistema.md`, modo atual, até 8 mensagens anteriores e o pedido.
+
+Cadastro manual, fora da conversa da Clara:
+
+```bash
+npm run mcp
+```
+
+Cursor ou Claude Desktop: comando `npm`, argumentos `run` e `mcp`, pasta do projeto. Codex: `codex mcp add clara-finance -- npm run mcp`.
+
+Comandos locais sem modelo:
+
+```bash
+npm run map -- uncategorized
+npm run map -- apply-rules
+```
+
+## Assistente local
+
+O mock não lê o SQLite pelo MCP. Os números que ele fala vêm do snapshot já carregado na tela. Para regra de negócio, a resposta local indica `docs/README.md` e a opção de conectar uma CLI, que aí sim lê os docs pelas ferramentas.

@@ -1,9 +1,5 @@
 import { displayInstitution } from "@/lib/accounts";
-import {
-  buildHelpCard,
-  helpReply,
-  wantsHelp,
-} from "@/lib/clara-agent-help";
+import { buildHelpCard, helpReply, wantsHelp } from "@/lib/clara-agent-help";
 import {
   accountCardReply,
   accountInsight,
@@ -312,7 +308,6 @@ function findAccount(
   return scored[0]?.account ?? null;
 }
 
-
 function matchOpenView(message: string) {
   for (const intent of VIEW_INTENTS) {
     if (intent.patterns.some((pattern) => pattern.test(message))) {
@@ -326,7 +321,8 @@ function wantsBalances(message: string) {
   return (
     /\b(saldo|saldos|quanto\s+tenho|quanto\s+tem|listar\s+contas|minhas\s+contas|todas\s+as\s+contas)\b/i.test(
       message,
-    ) || /\bcontas?\b.*\b(saldo|quanto|lista|listar|mostra|mostre)\b/i.test(message)
+    ) ||
+    /\bcontas?\b.*\b(saldo|quanto|lista|listar|mostra|mostre)\b/i.test(message)
   );
 }
 
@@ -364,6 +360,16 @@ export type ClaraMockInput = {
   currentView: ClaraView;
   lastUndo?: ClaraUndoEntry | null;
 };
+
+export function wantsBusinessRules(message: string) {
+  const text = message.trim();
+  return (
+    /\bregras?\s+de\s+neg[oó]cio\b/i.test(text) ||
+    /\bdocumenta[cç][aã]o\b/i.test(text) ||
+    /\bbase\s+de\s+conhecimento\b/i.test(text) ||
+    /\bcomo\s+(a\s+clara\s+)?(classifica|categoriza)\b/i.test(text)
+  );
+}
 
 export function wantsUndo(message: string) {
   return (
@@ -405,6 +411,14 @@ export function planClaraReply(input: ClaraMockInput): ClaraMockResult {
     };
   }
 
+  if (wantsBusinessRules(text)) {
+    return {
+      reply:
+        "As regras de negócio estão em docs/, meu bem. Daqui eu não leio esse manual sozinha. Conecte uma CLI em Configurações para eu consultar os textos, ou abra docs/README.md neste computador.",
+      suggestions: [SUGGEST_HELP, SUGGEST_BALANCES],
+    };
+  }
+
   if (wantsUndo(text)) {
     const last = input.lastUndo ?? null;
     if (!last) {
@@ -430,7 +444,11 @@ export function planClaraReply(input: ClaraMockInput): ClaraMockResult {
   }
 
   const open = matchOpenView(text);
-  const account = findAccount(text, input.data.accounts, input.data.connections);
+  const account = findAccount(
+    text,
+    input.data.accounts,
+    input.data.connections,
+  );
   const askBalances = wantsBalances(text);
   const askWorth = wantsNetWorth(text);
 
@@ -596,9 +614,10 @@ export function planClaraReply(input: ClaraMockInput): ClaraMockResult {
 
   if (askBalances || /\bcontas?\b/i.test(text)) {
     const card = balancesInsight(input.data);
-    const goAccounts = /\b(abre|abra|abrir|mostra|mostre|quero\s+ir|ir\s+(?:pra|para))\b/i.test(
-      text,
-    );
+    const goAccounts =
+      /\b(abre|abra|abrir|mostra|mostre|quero\s+ir|ir\s+(?:pra|para))\b/i.test(
+        text,
+      );
     return {
       reply: card ? balancesReply(card) : emptyBalancesReply(),
       card: card ?? undefined,

@@ -1,5 +1,7 @@
 # Mapeamento de categorias
 
+A base de regras para IA está em [docs/README.md](README.md). Este arquivo descreve a tela, os comandos locais e o MCP do PR #12.
+
 A Clara guarda tudo no SQLite deste computador. Não há sync de categorias com a nuvem.
 
 Os passos estão em Organização, Categorias, na seção Mapeamento e IA. O botão Como funciona leva até essa seção. Não há diálogo de primeiro uso nem redirecionamento próprio.
@@ -62,12 +64,12 @@ A Clara não guarda token de plano. Em Configurações, Conectar IA detecta as C
 
 O uso conta no limite do plano. O login fica na CLI, não na Clara. Os dados enviados vão para o provedor escolhido, na nuvem.
 
-| CLI | Plano | Login | Modo não interativo |
-| --- | --- | --- | --- |
-| Claude Code (`claude`) | Pro ou Max | `claude auth login` | `claude -p` com `--output-format stream-json` e `--mcp-config` |
-| Codex CLI (`codex`) | ChatGPT Plus ou Pro | `codex login` | `codex exec --json` e MCP por `-c mcp_servers...` |
-| Gemini CLI (`gemini`) | conta Google | `gemini`, depois Sign in with Google | `gemini -p` com `--output-format stream-json` e MCP em `.gemini/settings.json` |
-| Cursor CLI (`cursor-agent`) | plano Cursor | `cursor-agent login` | `cursor-agent -p --output-format stream-json` e MCP em `.cursor/mcp.json` |
+| CLI                         | Plano               | Login                                | Modo não interativo                                                            |
+| --------------------------- | ------------------- | ------------------------------------ | ------------------------------------------------------------------------------ |
+| Claude Code (`claude`)      | Pro ou Max          | `claude auth login`                  | `claude -p` com `--output-format stream-json` e `--mcp-config`                 |
+| Codex CLI (`codex`)         | ChatGPT Plus ou Pro | `codex login`                        | `codex exec --json` e MCP por `-c mcp_servers...`                              |
+| Gemini CLI (`gemini`)       | conta Google        | `gemini`, depois Sign in with Google | `gemini -p` com `--output-format stream-json` e MCP em `.gemini/settings.json` |
+| Cursor CLI (`cursor-agent`) | plano Cursor        | `cursor-agent login`                 | `cursor-agent -p --output-format stream-json` e MCP em `.cursor/mcp.json`      |
 
 Instalação:
 
@@ -141,14 +143,6 @@ Claude Desktop, no arquivo de configuração de MCP:
 
 ChatGPT: se o app aceitar MCP local, cadastre o mesmo comando `npm run mcp` e a pasta do projeto. No Codex CLI, o equivalente é `codex mcp add clara-finance -- npm run mcp`, na pasta do projeto. Se o ChatGPT não aceitar MCP local, rode os comandos da CLI e cole o JSON na conversa.
 
-Ferramentas do MCP:
-
-- `list_transactions`
-- `list_categories`
-- `list_rules`
-- `list_uncategorized_transactions`
-- `apply_category_rules`
-- `set_transaction_category`
-- `create_category_rule`
+Ferramentas do MCP: a lista com entrada, saída e efeito está em [ia/orquestracao.md](ia/orquestracao.md). Inclui leitura dos docs (`list_docs`, `search_docs`, `read_doc`) além das ferramentas de lançamento, categoria e regra.
 
 Peça para a IA listar o que está em Sem categoria, sugerir categorias e só então gravar regras ou correções.

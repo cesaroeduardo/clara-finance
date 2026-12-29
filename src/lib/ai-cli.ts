@@ -3,11 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { resolveDatabasePath } from "./database-path";
-import {
-  CLARA_MCP_SERVER_NAME,
-  CLARA_MCP_TOOLS,
-} from "./clara-mcp-tools";
-import { CLARA_PERSONA } from "./clara-mock-agent";
+import { CLARA_MCP_SERVER_NAME, CLARA_MCP_TOOLS } from "./clara-mcp-tools";
+import { readClaraSystemPrompt } from "./clara-docs";
 
 export const AI_PROVIDER_IDS = ["claude", "codex", "gemini", "cursor"] as const;
 export type AiProviderId = (typeof AI_PROVIDER_IDS)[number];
@@ -134,16 +131,16 @@ export function claraMcpLaunch(root = appRoot()): McpLaunch {
   };
 }
 
-export function planEnv(base: NodeJS.Dict<string> = process.env): NodeJS.ProcessEnv {
+export function planEnv(
+  base: NodeJS.Dict<string> = process.env,
+): NodeJS.ProcessEnv {
   const env = { ...base };
   for (const key of PLAN_ENV_BLOCKLIST) delete env[key];
   return env as NodeJS.ProcessEnv;
 }
 
 function pathEntries(env: NodeJS.Dict<string>) {
-  return (env.PATH || env.Path || "")
-    .split(path.delimiter)
-    .filter(Boolean);
+  return (env.PATH || env.Path || "").split(path.delimiter).filter(Boolean);
 }
 
 function binaryNames(name: AllowedBinary) {
@@ -357,11 +354,7 @@ export function buildCursorInvocation(
 }
 
 export function claraSystemPrompt() {
-  return `${CLARA_PERSONA}
-Você consulta e classifica lançamentos só pelas ferramentas MCP da Clara.
-Pode listar lançamentos, categorias e regras, aplicar regras e definir categoria.
-Não apague lançamentos. Não invente valores.
-Responda em português do Brasil, sem travessão.`;
+  return readClaraSystemPrompt();
 }
 
 export function buildChatPrompt(input: {
@@ -395,7 +388,8 @@ function textFromUnknown(value: unknown): string {
     return row.content.map(textFromUnknown).filter(Boolean).join("");
   if (row.message && typeof row.message === "object")
     return textFromUnknown(row.message);
-  if (row.item && typeof row.item === "object") return textFromUnknown(row.item);
+  if (row.item && typeof row.item === "object")
+    return textFromUnknown(row.item);
   return "";
 }
 
@@ -621,8 +615,7 @@ export function buildProviderInvocation(
   workDir: string,
   binary: { name: AllowedBinary; path: string },
 ): CliInvocation {
-  if (id === "claude")
-    return buildClaudeInvocation(prompt, launch, workDir);
+  if (id === "claude") return buildClaudeInvocation(prompt, launch, workDir);
   if (id === "codex") return buildCodexInvocation(prompt, launch, workDir);
   if (id === "gemini") return buildGeminiInvocation(prompt, launch, workDir);
   return buildCursorInvocation(prompt, launch, workDir, binary.name);
