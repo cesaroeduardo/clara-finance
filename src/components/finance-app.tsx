@@ -13,6 +13,7 @@ import {
   ArrowsLeftRight,
   Bank,
   CalendarDots,
+  Plugs,
   CaretDown,
   ChatCircle,
   Eye,
@@ -101,6 +102,12 @@ import {
 import { mountClaraAgentTools } from "@/lib/clara-agent-bridge";
 import type { FinanceData } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import {
+  readConnectBanksSkipped,
+  shouldRedirectToConnectBanks,
+  writeConnectBanksSkipped,
+} from "@/lib/connect-banks";
+import { ConnectBanksPage } from "./pluggy-setup";
 export type View =
   | "dashboard"
   | "transactions"
@@ -109,6 +116,7 @@ export type View =
   | "goals"
   | "categories"
   | "accounts"
+  | "connect"
   | "clara";
 const navigationSections = [
   {
@@ -128,6 +136,7 @@ const navigationSections = [
     label: "Organização",
     items: [
       { id: "accounts", label: "Contas", icon: Bank },
+      { id: "connect", label: "Conectar bancos", icon: Plugs },
       { id: "categories", label: "Categorias", icon: Tag },
     ],
   },
@@ -298,6 +307,7 @@ export function FinanceApp() {
           else if (key === "i") navigate("investments");
           else if (key === "m") navigate("goals");
           else if (key === "c") navigate("accounts");
+          else if (key === "b") navigate("connect");
           else if (key === "a") navigate("categories");
         } else if (prefix === "c") {
           if (key === "e")
@@ -377,7 +387,7 @@ export function FinanceApp() {
       current[section.id] ? current : { ...current, [section.id]: true },
     );
   };
-  const navigate = (next: View) => {
+  const navigate = useCallback((next: View) => {
     if (view === "clara" && next !== "clara" && claraAgentHasStarted()) {
       dockClaraAgentToFloat();
     }
@@ -387,7 +397,38 @@ export function FinanceApp() {
     openSectionForView(next);
     setView(next);
     setSidebar(false);
-  };
+  }, [view]);
+  const connectRedirectDone = useRef(false);
+  useEffect(() => {
+    if (!data || connectRedirectDone.current) return;
+    let cancelled = false;
+    const decide = async () => {
+      let personalAccounts = data.accounts.length;
+      let personalConnections = data.connections.length;
+      if (data.mode !== "personal") {
+        const response = await fetch("/api/data?mode=personal");
+        const json = (await response.json()) as FinanceData;
+        if (!response.ok) return;
+        personalAccounts = json.accounts.length;
+        personalConnections = json.connections.length;
+      }
+      if (cancelled) return;
+      connectRedirectDone.current = true;
+      if (
+        shouldRedirectToConnectBanks({
+          personalAccounts,
+          personalConnections,
+          skipped: readConnectBanksSkipped(),
+        })
+      ) {
+        navigate("connect");
+      }
+    };
+    void decide();
+    return () => {
+      cancelled = true;
+    };
+  }, [data, navigate]);
   const openTransactions = (filters?: { category?: string; type?: string }) => {
     setCategory(filters?.category ?? "all");
     setTxType(filters?.type ?? "all");
@@ -540,6 +581,20 @@ export function FinanceApp() {
         onNavigate={navigate}
         mutate={mutate}
       />
+    ) : view === "connect" ? (
+      <ConnectBanksPage
+        data={props.data}
+        onAddConnection={() => setForm({ resource: "connections" })}
+        onSkipDemo={() => {
+          writeConnectBanksSkipped();
+          if (mode !== "demo") changeMode("demo");
+          navigate("dashboard");
+        }}
+        onUsePersonal={() => changeMode("personal")}
+        onCredentialsChanged={() => setRefresh((value) => value + 1)}
+        sync={sync}
+        syncing={syncing}
+      />
     ) : (
       <AccountsView {...props} syncing={syncing} sync={sync} />
     )
@@ -676,10 +731,10 @@ export function FinanceApp() {
             >
               {view !== "clara" ? (
               <div
-                className={`page-heading${view === "accounts" || view === "categories" ? " page-heading-organization" : ""}`}
+                className={`page-heading${view === "accounts" || view === "categories" || view === "connect" ? " page-heading-organization" : ""}`}
               >
                 <div
-                  className={`page-heading-start${view === "accounts" || view === "categories" ? " organization-menu" : ""}`}
+                  className={`page-heading-start${view === "accounts" || view === "categories" || view === "connect" ? " organization-menu" : ""}`}
                 >
                   {["dashboard", "transactions", "recurring"].includes(view) ? (
                     <PeriodPicker
@@ -689,7 +744,7 @@ export function FinanceApp() {
                       onShift={changeMonth}
                     />
                   ) : null}
-                  {view !== "accounts" && view !== "categories" && (
+                  {view !== "accounts" && view !== "categories" && view !== "connect" && (
                     <div className="category-filter">
                       <FieldSelect
                         aria-label="Filtrar por categoria"
@@ -724,11 +779,17 @@ export function FinanceApp() {
                     data={props.data}
                     openForm={setForm}
                     syncing={syncing}
+                    onOpenConnect={() => navigate("connect")}
                     onDemoChange={(enabled) =>
                       changeMode(enabled ? "demo" : "personal")
                     }
                   />
                 )}
+                {view === "connect" && mode === "demo" ? (
+                  <div className="page-heading-actions">
+                    <DemoStatusTag onClick={() => navigate("accounts")} />
+                  </div>
+                ) : null}
                 {view === "goals" && (
                   <div className="page-heading-actions">
                     {mode === "demo" && (
@@ -744,6 +805,7 @@ export function FinanceApp() {
                 )}
                 {view !== "accounts" &&
                   view !== "categories" &&
+                  view !== "connect" &&
                   view !== "goals" && (
                     <div className="page-heading-actions">
                       {mode === "demo" ? (
@@ -927,13 +989,13 @@ export function FinanceApp() {
             <>
               <ClaraAgentFloat
                 data={data}
-                currentView={view}
+                currentView={view === "connect" ? "accounts" : view}
                 onNavigate={navigate}
                 mutate={mutate}
               />
               <ClaraAgentVoiceOverlay
                 data={data}
-                currentView={view}
+                currentView={view === "connect" ? "accounts" : view}
                 onNavigate={navigate}
                 mutate={mutate}
               />

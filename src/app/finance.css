@@ -2573,7 +2573,44 @@ h1 {
   font-size: 11px;
 }
 .setup-card {
-  margin-top: 20px;
+  margin-top: 0;
+}
+.connect-banks-page {
+  max-width: 760px;
+}
+.connect-banks-shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.connect-banks-shortcut p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.connect-banks-inline {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.setup-step-copy .setup-step-status {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.setup-step.is-done .setup-step-status {
+  color: var(--success);
 }
 .setup-steps {
   list-style: none;
@@ -4071,6 +4108,10 @@ body:has(.values-hidden) .amount {
   }
   .accounts-layout {
     gap: 16px;
+  }
+  .connect-banks-shortcut {
+    flex-direction: column;
+    align-items: stretch;
   }
   .bank-account-list {
     padding: 2px 0 6px;
