@@ -406,12 +406,13 @@ async function importItem(itemId: string): Promise<SyncResult> {
           const description = cleanTransactionDescription(
             row.description || "Transação importada",
           );
-          const kind = transactionKind({ ...row, description });
+          const importedKind = transactionKind({ ...row, description });
           const classified = categorizeTransaction(
-            { description, kind },
+            { description, kind: importedKind },
             rules,
             fallback,
           );
+          const kind = classified.kind ?? importedKind;
           const installment = remoteInstallment({ ...row, description });
           const payerDocument = documentDigits(
             row.paymentData?.payer?.documentNumber?.value,

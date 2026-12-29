@@ -46,6 +46,7 @@ export const categoryRuleSchema = z.object({
   categoryId: z.string().min(1),
   match: z.string().trim().min(1).max(160),
   operator: z.enum(["contains", "equals"]),
+  action: z.enum(["category", "internal_transfer"]).default("category"),
 
   priority: z.number().int().min(0).max(9999),
   active: z.boolean(),

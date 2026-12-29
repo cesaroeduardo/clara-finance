@@ -38,7 +38,7 @@ Agente com componentes agênticos.
 ## Recursos
 
 - Dashboard com resultado mensal, entradas, saídas, fluxo acumulado e gráficos
-- Lançamentos manuais, categorias personalizadas e regras de classificação automática
+- Lançamentos manuais, categorias personalizadas e regras de classificação automática, inclusive para marcar transferência interna
 - Integração opcional com o Pluggy Passport para importar contas, transações e investimentos
 - Metas com valor desejado, prazo e acompanhamento de progresso
 - Modo de demonstração com dados fictícios (isolado dos seus dados pessoais)

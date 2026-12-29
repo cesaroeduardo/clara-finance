@@ -1,14 +1,25 @@
 import type Database from "better-sqlite3";
 import { cleanTransactionDescription, normalizeText } from "./categorize";
 import { UNCATEGORIZED_CATEGORY } from "./category-select";
-import { listCategoryRules } from "./category-rules";
+import { categoryFallback, listCategoryRules } from "./category-rules";
 import { manageCategoryRule } from "./manage-category-rules";
 import { AppError } from "./http";
-import type { CategoryRule, Mode, TransactionKind } from "./types";
-import type { CategoryRuleSuggestion } from "./category-rule-suggestion";
+import type {
+  CategoryRule,
+  CategoryRuleAction,
+  Mode,
+  TransactionKind,
+} from "./types";
+import type {
+  CategoryRuleOperator,
+  CategoryRuleSuggestion,
+} from "./category-rule-suggestion";
 
 export type { CategoryRuleSuggestion };
-export { categoryRuleSuggestionText } from "./category-rule-suggestion";
+export {
+  categoryRuleSuggestionCount,
+  categoryRuleSuggestionText,
+} from "./category-rule-suggestion";
 
 type TransactionMatchRow = {
   id: string;
@@ -28,24 +39,35 @@ export function sameCategoryRuleDescription(left: string, right: string) {
   return Boolean(key) && key === categoryRuleMatchKey(right);
 }
 
-function equalRuleExists(
+export function descriptionMatchesRule(
+  description: string,
+  pattern: string,
+  operator: CategoryRuleOperator,
+) {
+  const text = categoryRuleMatchKey(description);
+  const match = categoryRuleMatchKey(pattern);
+  if (!text || !match) return false;
+  return operator === "equals" ? text === match : text.includes(match);
+}
+
+function ruleExists(
   database: Database.Database,
   mode: Mode,
   matchKey: string,
+  operator: CategoryRuleOperator,
+  action: CategoryRuleAction,
 ) {
   return listCategoryRules(database, mode).some(
     (rule) =>
-      rule.operator === "equals" &&
+      rule.operator === operator &&
+      rule.action === action &&
       normalizeText(rule.match).trim() === matchKey,
   );
 }
 
 function ruleMatchesDescription(description: string, rule: CategoryRule) {
   if (!rule.active) return false;
-  const text = categoryRuleMatchKey(description);
-  const match = normalizeText(rule.match).trim();
-  if (!text || !match) return false;
-  return rule.operator === "equals" ? text === match : text.includes(match);
+  return descriptionMatchesRule(description, rule.match, rule.operator);
 }
 
 /** Prioridade menor vence. Fica à frente das regras que já casam, sem alterá-las. */
@@ -79,14 +101,29 @@ export function similarTransactions(
     id: string;
     description: string;
     kind: string;
+    operator?: CategoryRuleOperator;
+    action?: CategoryRuleAction;
   },
 ) {
-  return listModeTransactions(database, mode).filter(
-    (row) =>
-      row.id !== input.id &&
-      row.kind === input.kind &&
-      sameCategoryRuleDescription(row.description, input.description),
-  );
+  const operator = input.operator ?? "equals";
+  const action = input.action ?? "category";
+  return listModeTransactions(database, mode).filter((row) => {
+    if (row.id === input.id) return false;
+    if (!descriptionMatchesRule(row.description, input.description, operator))
+      return false;
+    if (action === "internal_transfer") return row.kind !== "transfer";
+    return row.kind === input.kind;
+  });
+}
+
+function transferCategory(database: Database.Database, mode: Mode) {
+  const fallback = categoryFallback(database, mode);
+  const named = database
+    .prepare("SELECT id, name FROM categories WHERE mode=? AND name=?")
+    .get(mode, fallback.transferCategory) as
+    | { id: string; name: string }
+    | undefined;
+  return named;
 }
 
 export function suggestCategoryRule(
@@ -109,30 +146,86 @@ export function suggestCategoryRule(
       }
     | undefined;
   if (!row) return null;
+  const match = cleanTransactionDescription(row.description);
+  const matchKey = categoryRuleMatchKey(row.description);
+  if (!matchKey) return null;
+
+  if (row.kind === "transfer") {
+    const transfer = transferCategory(database, mode);
+    const categoryName =
+      row.category && row.category !== UNCATEGORIZED_CATEGORY
+        ? row.category
+        : transfer?.name;
+    const category = categoryName
+      ? (database
+          .prepare("SELECT id, name FROM categories WHERE mode=? AND name=?")
+          .get(mode, categoryName) as { id: string; name: string } | undefined)
+      : undefined;
+    if (!category) return null;
+    const similarCountEquals = similarTransactions(database, mode, {
+      ...row,
+      operator: "equals",
+      action: "internal_transfer",
+    }).length;
+    const similarCountContains = similarTransactions(database, mode, {
+      ...row,
+      operator: "contains",
+      action: "internal_transfer",
+    }).length;
+    const operator: CategoryRuleOperator =
+      similarCountContains > 0 ? "contains" : "equals";
+    if (!similarCountEquals && !similarCountContains) return null;
+    if (ruleExists(database, mode, matchKey, operator, "internal_transfer"))
+      return null;
+    return {
+      transactionId: row.id,
+      similarCount:
+        operator === "contains" ? similarCountContains : similarCountEquals,
+      similarCountEquals,
+      similarCountContains,
+      pattern: match,
+      category: category.name,
+      categoryId: category.id,
+      match,
+      operator,
+      action: "internal_transfer",
+    };
+  }
+
   if (!row.category || row.category === UNCATEGORIZED_CATEGORY) return null;
   if (
     options.previousCategory != null &&
     options.previousCategory === row.category
   )
     return null;
-  const match = cleanTransactionDescription(row.description);
-  const matchKey = categoryRuleMatchKey(row.description);
-  if (!matchKey) return null;
-  if (equalRuleExists(database, mode, matchKey)) return null;
   const category = database
     .prepare("SELECT id FROM categories WHERE mode=? AND name=?")
     .get(mode, row.category) as { id: string } | undefined;
   if (!category) return null;
-  const similar = similarTransactions(database, mode, row);
-  if (!similar.length) return null;
+  const similarCountEquals = similarTransactions(database, mode, {
+    ...row,
+    operator: "equals",
+  }).length;
+  const similarCountContains = similarTransactions(database, mode, {
+    ...row,
+    operator: "contains",
+  }).length;
+  const operator: CategoryRuleOperator =
+    similarCountEquals > 0 ? "equals" : "contains";
+  if (!similarCountEquals && !similarCountContains) return null;
+  if (ruleExists(database, mode, matchKey, operator, "category")) return null;
   return {
     transactionId: row.id,
-    similarCount: similar.length,
+    similarCount:
+      operator === "equals" ? similarCountEquals : similarCountContains,
+    similarCountEquals,
+    similarCountContains,
     pattern: match,
     category: row.category,
     categoryId: category.id,
     match,
-    operator: "equals",
+    operator,
+    action: "category",
   };
 }
 
@@ -140,17 +233,12 @@ export function applySuggestedCategoryRule(
   database: Database.Database,
   mode: Mode,
   transactionId: string,
+  operator?: CategoryRuleOperator,
 ) {
   const suggestion = suggestCategoryRule(database, mode, transactionId);
   if (!suggestion)
     throw new AppError("Não há regra para criar a partir deste lançamento.");
-  const created = manageCategoryRule(database, mode, "POST", {
-    categoryId: suggestion.categoryId,
-    match: suggestion.match,
-    operator: suggestion.operator,
-    priority: suggestedCategoryRulePriority(database, mode, suggestion.pattern),
-    active: true,
-  });
+  const chosen = operator ?? suggestion.operator;
   const similar = similarTransactions(database, mode, {
     id: suggestion.transactionId,
     description: suggestion.pattern,
@@ -159,17 +247,39 @@ export function applySuggestedCategoryRule(
         .prepare("SELECT kind FROM transactions WHERE id=? AND mode=?")
         .get(transactionId, mode) as { kind: string }
     ).kind,
+    operator: chosen,
+    action: suggestion.action,
   });
-  const update = database.prepare(
+  if (!similar.length)
+    throw new AppError("Não há lançamentos parecidos para esta condição.");
+  const created = manageCategoryRule(database, mode, "POST", {
+    categoryId: suggestion.categoryId,
+    match: suggestion.match,
+    operator: chosen,
+    action: suggestion.action,
+    priority: suggestedCategoryRulePriority(database, mode, suggestion.pattern),
+    active: true,
+  });
+  const updateCategory = database.prepare(
     `UPDATE transactions SET category=?
+     WHERE id=? AND mode=? AND user_categorized=0`,
+  );
+  const updateTransfer = database.prepare(
+    `UPDATE transactions SET kind='transfer', category=?
      WHERE id=? AND mode=? AND user_categorized=0`,
   );
   let updated = 0;
   database.transaction(() => {
     for (const row of similar) {
       if (row.userCategorized) continue;
+      if (suggestion.action === "internal_transfer") {
+        if (row.kind === "transfer" && row.category === suggestion.category)
+          continue;
+        updated += updateTransfer.run(suggestion.category, row.id, mode).changes;
+        continue;
+      }
       if (row.category === suggestion.category) continue;
-      updated += update.run(suggestion.category, row.id, mode).changes;
+      updated += updateCategory.run(suggestion.category, row.id, mode).changes;
     }
   })();
   return {

@@ -129,6 +129,22 @@ export function cleanTransactionDescription(description: string) {
   return merchant || text;
 }
 
+export function matchingCategoryRule(
+  description: string,
+  rules: CategoryRule[],
+) {
+  const text = normalizeText(
+    cleanTransactionDescription(description || ""),
+  ).trim();
+  if (!text) return undefined;
+  return rules.find((rule) => {
+    if (!rule.active) return false;
+    const match = normalizeText(rule.match).trim();
+    if (!match) return false;
+    return rule.operator === "equals" ? text === match : text.includes(match);
+  });
+}
+
 export function categorizeTransaction(
   input: {
     description: string;
@@ -136,18 +152,11 @@ export function categorizeTransaction(
   },
   rules: CategoryRule[],
   fallback: { category: string; transferCategory: string },
-): { category: string } {
-  const text = normalizeText(
-    cleanTransactionDescription(input.description || ""),
-  );
-  for (const rule of rules) {
-    if (!rule.active) continue;
-    const match = normalizeText(rule.match).trim();
-    if (
-      rule.operator === "equals" ? text.trim() === match : text.includes(match)
-    )
-      return { category: rule.category };
-  }
+): { category: string; kind?: TransactionKind } {
+  const rule = matchingCategoryRule(input.description, rules);
+  if (rule?.action === "internal_transfer")
+    return { category: rule.category, kind: "transfer" };
+  if (rule) return { category: rule.category };
   if (input.kind === "transfer") return { category: fallback.transferCategory };
   return { category: fallback.category };
 }
