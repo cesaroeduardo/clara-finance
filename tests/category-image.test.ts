@@ -1,4 +1,5 @@
 import test from "node:test";
+import fs from "node:fs";
 import assert from "node:assert/strict";
 import { categorySchema } from "../src/lib/validation";
 import {
@@ -65,4 +66,42 @@ test("ilustrações recusam SVG, URLs externas, caminhos e imagens acima do limi
       false,
     );
   }
+});
+
+test("Pró-labore usa o saco de dinheiro como ilustração padrão", () => {
+  for (const name of [
+    "Pró-labore",
+    "pro-labore",
+    "pró labore",
+    "PRÓ LABORE",
+    "prolabore",
+  ]) {
+    assert.equal(imageForCategory(name), "pro-labore");
+  }
+  assert.equal(
+    categorySchema.parse({
+      ...category,
+      name: "Pró-labore",
+      imageSlug: "pro-labore",
+    }).imageSlug,
+    "pro-labore",
+  );
+  assert.equal(
+    fs.existsSync(
+      new URL("../public" + categoryImageSource("pro-labore"), import.meta.url),
+    ),
+    true,
+  );
+  assert.equal(
+    imageForCategory("Pró-labore", [
+      {
+        id: "pro-labore",
+        name: "Pró-labore",
+        color: "#34D399",
+        imageSlug: null,
+        sortOrder: 0,
+      },
+    ]),
+    null,
+  );
 });

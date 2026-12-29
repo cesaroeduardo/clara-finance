@@ -61,6 +61,7 @@ export const categoryImages: Record<string, string> = {
   Taxas: "taxas",
   Investimentos: "investimentos",
   Transferências: "transferencias",
+  "Pró-labore": "pro-labore",
   "Sem categoria": "sem-categoria",
   Outros: "outros",
 };
@@ -98,9 +99,21 @@ export function colorForCategory(
   );
 }
 
+export function isProLaboreCategory(name: string) {
+  return (
+    name
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLocaleLowerCase("pt-BR")
+      .replace(/[\s_-]+/g, "") === "prolabore"
+  );
+}
+
 export function imageForCategory(name: string, categories?: Category[]) {
   const category = categories?.find((category) => category.name === name);
-  return category ? category.imageSlug : categoryImages[name] || null;
+  if (category) return category.imageSlug;
+  if (isProLaboreCategory(name)) return categoryImages["Pró-labore"];
+  return categoryImages[name] || null;
 }
 
 export function normalizeText(value: string) {

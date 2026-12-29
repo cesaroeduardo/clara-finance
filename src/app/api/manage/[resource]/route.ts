@@ -14,7 +14,9 @@ import {
 } from "@/lib/validation";
 import {
   categorizeTransaction,
+  categoryImages,
   cleanTransactionDescription,
+  isProLaboreCategory,
 } from "@/lib/categorize";
 import { categoryFallback, listCategoryRules } from "@/lib/category-rules";
 import { normalizeMatchKey } from "@/lib/recurring";
@@ -298,7 +300,17 @@ async function handle(request: NextRequest, context: Context) {
           .prepare(
             "INSERT INTO categories(id,mode,name,color,image_slug,sort_order) VALUES(?,?,?,?,?,?)",
           )
-          .run(id, mode, row.name, row.color, row.imageSlug, maxSort.n + 1);
+          .run(
+            id,
+            mode,
+            row.name,
+            row.color,
+            row.imageSlug ||
+              (isProLaboreCategory(row.name)
+                ? categoryImages["Pró-labore"]
+                : null),
+            maxSort.n + 1,
+          );
       }
     } else if (resource === "goals") {
       if (existing && body.contribution !== undefined) {
