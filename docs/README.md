@@ -8,7 +8,7 @@ Os textos descrevem o comportamento do código. Não invente regra, número ou f
 
 1. Leia este índice.
 2. Para uma dúvida de regra, abra o arquivo do tema em `regras-de-negocio/` ou busque no `glossario.md`.
-3. Antes de listar, classificar ou criar regra, leia `ia/orquestracao.md`.
+3. Antes de listar, classificar, criar regra ou alterar lançamento e categoria, leia `ia/orquestracao.md`.
 4. O prompt de sistema da CLI está em `ia/prompt-sistema.md`. Esse arquivo é a fonte única: o código carrega o texto dali.
 5. Se o código e o doc divergirem, o código vence. Registre a dúvida em `regras-de-negocio/perguntas-em-aberto.md` em vez de completar a lacuna.
 6. Não use dado pessoal real nos exemplos. Os exemplos desta pasta são fictícios.

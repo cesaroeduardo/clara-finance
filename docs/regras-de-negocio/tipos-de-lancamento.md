@@ -81,4 +81,4 @@ Cashback resgatado segue como entrada, porque a descrição com `cashback` desli
 
 Na tela, a pessoa pode mudar tipo e categoria. Em lançamento importado, essa edição grava `user_categorized=1`.
 
-A ferramenta MCP `set_transaction_category` muda só a categoria e também grava `user_categorized=1`. Ela não muda o tipo. Para marcar transferência interna, a pessoa usa a tela, ou a IA explica o caminho e não inventa uma ferramenta que o MCP não tem.
+A ferramenta MCP `set_transaction_category` muda só a categoria e também grava `user_categorized=1`. Para mudar o tipo, a IA usa `set_transaction_kind`. Para marcar ou desmarcar transferência interna, usa `mark_internal_transfer`. As duas são ações críticas: pedem autorização e `authorized=true`.

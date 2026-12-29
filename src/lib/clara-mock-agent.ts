@@ -1,6 +1,11 @@
 import { displayInstitution } from "@/lib/accounts";
 import { buildHelpCard, helpReply, wantsHelp } from "@/lib/clara-agent-help";
 import {
+  claraSetupInsight,
+  claraSetupReply,
+  wantsClaraSetupHelp,
+} from "@/lib/clara-agent-setup";
+import {
   accountCardReply,
   accountInsight,
   balancesInsight,
@@ -398,8 +403,17 @@ export function planClaraReply(input: ClaraMockInput): ClaraMockResult {
   if (destructiveRequest(text)) {
     return {
       reply:
-        "Isso eu não faço sozinha, meu bem: excluir ou sincronizar pede a sua confirmação na tela. Melhor você clicar com calma.",
+        "Sem CLI eu não altero nem apago lançamento daqui, meu bem. Conecte uma CLI em Configurações, ou faça isso na tela. Com CLI, eu peço autorização antes das mudanças mais sérias. Sincronizar continua na tela.",
       suggestions: [SUGGEST_BALANCES, SUGGEST_DASHBOARD],
+    };
+  }
+
+  if (wantsClaraSetupHelp(text)) {
+    const card = claraSetupInsight(input.data);
+    return {
+      reply: claraSetupReply(card),
+      card,
+      suggestions: [SUGGEST_OPEN_ACCOUNTS, SUGGEST_HELP],
     };
   }
 

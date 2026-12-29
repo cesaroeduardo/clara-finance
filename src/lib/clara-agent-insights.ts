@@ -13,6 +13,7 @@ import {
   inPeriod,
 } from "@/lib/analytics";
 import type { ClaraHelpCard } from "@/lib/clara-agent-help";
+import type { ClaraSetupCard } from "@/lib/clara-agent-setup";
 import { localDate, monthKey, monthLabel, money } from "@/lib/format";
 import { recurringCycle } from "@/lib/recurring";
 import type { Account, FinanceData, Goal, Transaction } from "@/lib/types";
@@ -175,7 +176,8 @@ export type ClaraAgentCard =
   | ClaraRecurringsCard
   | ClaraCategorySpendCard
   | ClaraGoalsCard
-  | ClaraHelpCard;
+  | ClaraHelpCard
+  | ClaraSetupCard;
 
 const MONTH_NAMES: { pattern: RegExp; index: number }[] = [
   { pattern: /\bjan(?:eiro)?\b/i, index: 1 },

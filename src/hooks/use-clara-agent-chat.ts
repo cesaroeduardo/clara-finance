@@ -16,6 +16,10 @@ import {
   type ClaraChatMessage,
 } from "@/lib/clara-chat-session";
 import {
+  claraSetupInsight,
+  wantsClaraSetupHelp,
+} from "@/lib/clara-agent-setup";
+import {
   runClaraMock,
   wantsClearChat,
   type ClaraView,
@@ -218,6 +222,19 @@ export function useClaraAgentChat({
             mode: data.mode,
             history: getClaraAgentStore().messages,
           });
+          if (wantsClaraSetupHelp(text)) {
+            const messages = getClaraAgentStore().messages;
+            const last = messages[messages.length - 1];
+            if (last?.role === "assistant") {
+              setClaraChatMessages(
+                messages.map((row) =>
+                  row.id === last.id
+                    ? { ...row, card: claraSetupInsight(data) }
+                    : row,
+                ),
+              );
+            }
+          }
           return reply;
         }
         const result = await runClaraMock({

@@ -313,11 +313,19 @@ test("recusa binário fora da lista e respeita timeout", async () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test("MCP não expõe ferramenta para apagar lançamento", () => {
-  assert.equal(
-    CLARA_MCP_TOOLS.some((name) => name.includes("delete")),
-    false,
-  );
+test("MCP expõe escrita de lançamento e categoria, sem conta", () => {
   assert.equal(CLARA_MCP_TOOLS.includes("set_transaction_category"), true);
   assert.equal(CLARA_MCP_TOOLS.includes("create_category_rule"), true);
+  assert.equal(CLARA_MCP_TOOLS.includes("set_transaction_kind"), true);
+  assert.equal(CLARA_MCP_TOOLS.includes("mark_internal_transfer"), true);
+  assert.equal(CLARA_MCP_TOOLS.includes("create_transaction"), true);
+  assert.equal(CLARA_MCP_TOOLS.includes("update_transaction"), true);
+  assert.equal(CLARA_MCP_TOOLS.includes("delete_transaction"), true);
+  assert.equal(CLARA_MCP_TOOLS.includes("create_category"), true);
+  assert.equal(CLARA_MCP_TOOLS.includes("update_category"), true);
+  assert.equal(CLARA_MCP_TOOLS.includes("delete_category"), true);
+  assert.equal(
+    CLARA_MCP_TOOLS.some((name) => name.includes("account")),
+    false,
+  );
 });

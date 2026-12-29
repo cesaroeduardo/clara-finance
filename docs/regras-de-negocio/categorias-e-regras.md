@@ -95,4 +95,4 @@ Não altere `user_categorized` sem pedido. `set_transaction_category` sempre mar
 
 Não crie regra em massa sem mostrar o texto, a categoria, quantos lançamentos em Sem categoria seriam afetados, e sem esperar o sim.
 
-Não apague categoria, regra ou lançamento. O MCP não tem ferramenta de exclusão.
+Não apague regra, conta ou conexão. A IA pode cadastrar, editar e apagar categoria, e criar, editar e apagar lançamento manual. Editar ou apagar pede autorização. Sem categoria não se renomeia nem se apaga. Categoria em uso não se apaga. Lançamento importado não se apaga.

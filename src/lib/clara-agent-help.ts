@@ -97,6 +97,12 @@ export const CLARA_HELP_PROMPTS: ClaraHelpPrompt[] = [
     detail: "Navega para a tela de Contas.",
   },
   {
+    id: "setup",
+    label: "Conectar bancos",
+    prompt: "Como conectar os bancos?",
+    detail: "Mostra os passos da configuração inicial. A conta se cola em Configurações.",
+  },
+  {
     id: "open-dashboard",
     label: "Abrir Visão geral",
     prompt: "Abre Visão geral",

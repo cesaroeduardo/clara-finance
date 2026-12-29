@@ -6217,6 +6217,47 @@ html:not(.dark) .clara-agent-float-body {
 .clara-agent-help-fill {
   flex-shrink: 0;
 }
+.clara-agent-setup-card {
+  margin-top: 10px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.clara-agent-setup-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--foreground);
+}
+.clara-agent-setup-list {
+  margin: 0 0 10px;
+  padding: 0 0 0 18px;
+}
+.clara-agent-setup-item {
+  margin: 0 0 8px;
+}
+.clara-agent-setup-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--foreground);
+}
+.clara-agent-setup-detail {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--foreground) 62%, transparent);
+}
+.clara-agent-setup-action {
+  margin-top: 2px;
+}
+.clara-agent-authorize {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
 .clara-agent-starters-closed {
   pointer-events: none;
   margin-top: 0;

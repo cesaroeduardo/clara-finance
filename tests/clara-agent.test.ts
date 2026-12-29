@@ -271,7 +271,7 @@ test("mock recusa exclusão", () => {
     data: fixtureAccounts,
     currentView: "clara",
   });
-  assert.match(result.reply, /não faço sozinha/i);
+  assert.match(result.reply, /não altero nem apago/i);
   assert.equal(result.view, undefined);
   assert.equal(result.steps, undefined);
 });

@@ -73,7 +73,7 @@ Status de login usados pela Clara: `claude auth status`, `codex login status` e 
 
 Sem CLI selecionada, a conversa continua local. Este app não tinha opção de chave de API.
 
-As ferramentas MCP listam lançamentos, categorias e regras. A escrita fica em categoria e regra. Não há ferramenta para apagar lançamento.
+As ferramentas MCP listam lançamentos, categorias e regras. A Clara pode mudar tipo, marcar transferência interna, criar, editar e apagar lançamento manual, e cadastrar, editar ou apagar categoria. Ações críticas pedem autorização e `authorized=true`. Ela não adiciona conta.
 
 ### CLI
 

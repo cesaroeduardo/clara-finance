@@ -13,6 +13,7 @@ import { m, useReducedMotion } from "motion/react";
 import { ClaraAgentComposerPlus } from "@/components/clara-agent-composer-plus";
 import { ClaraAgentComposerSend } from "@/components/clara-agent-composer-send";
 import { ClaraAgentGreeting } from "@/components/clara-agent-greeting";
+import { ClaraAgentAuthorizeBar } from "@/components/clara-agent-authorize-bar";
 import { ClaraAgentMarkdown } from "@/components/clara-agent-markdown";
 import { ClaraAgentMessageCard } from "@/components/clara-agent-message-card";
 import {
@@ -31,6 +32,7 @@ import {
 import type { Mutate } from "@/components/finance-form";
 import type { ClaraView } from "@/lib/clara-mock-agent";
 import type { FinanceData } from "@/lib/types";
+import { claraReplyAsksAuthorization } from "@/lib/clara-agent-authorize";
 import { cn } from "@/lib/utils";
 
 type ClaraAgentViewProps = {
@@ -106,6 +108,13 @@ export function ClaraAgentView({
   const inline = presentation === "inline";
   const empty = (messages.length === 0 && !pending) || !inline;
   const waitingForReply = claraAgentWaitingForReply(pending, messages);
+  const lastAssistant = [...messages]
+    .reverse()
+    .find((row) => row.role === "assistant");
+  const askAuthorization =
+    !pending &&
+    Boolean(lastAssistant?.text) &&
+    claraReplyAsksAuthorization(lastAssistant?.text || "");
 
   useEffect(() => {
     if (empty) {
@@ -229,6 +238,14 @@ export function ClaraAgentView({
                       card={message.card}
                       categories={data.categories}
                       onPrefill={(prompt) => setDraft(prompt)}
+                      onOpenSettings={() => onNavigate("settings")}
+                    />
+                  ) : null}
+                  {askAuthorization && lastAssistant?.id === message.id ? (
+                    <ClaraAgentAuthorizeBar
+                      disabled={pending}
+                      onAuthorize={() => void send("Sim, autorizo.")}
+                      onDecline={() => void send("Não autorizo.")}
                     />
                   ) : null}
                 </div>

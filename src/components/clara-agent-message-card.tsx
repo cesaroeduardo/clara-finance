@@ -6,6 +6,7 @@ import { ClaraAgentCategoryCard } from "@/components/clara-agent-category-card";
 import { ClaraAgentExpenseCard } from "@/components/clara-agent-expense-card";
 import { ClaraAgentGoalsCard } from "@/components/clara-agent-goals-card";
 import { ClaraAgentHelpCard } from "@/components/clara-agent-help-card";
+import { ClaraAgentSetupCard } from "@/components/clara-agent-setup-card";
 import { ClaraAgentPaceCard } from "@/components/clara-agent-pace-card";
 import { ClaraAgentPendingCard } from "@/components/clara-agent-pending-card";
 import { ClaraAgentRecurringCard } from "@/components/clara-agent-recurring-card";
@@ -19,6 +20,7 @@ type ClaraAgentMessageCardProps = {
   categories?: Category[];
   compact?: boolean;
   onPrefill?: (prompt: string) => void;
+  onOpenSettings?: () => void;
 };
 
 export function ClaraAgentMessageCard({
@@ -26,6 +28,7 @@ export function ClaraAgentMessageCard({
   categories,
   compact = false,
   onPrefill,
+  onOpenSettings,
 }: ClaraAgentMessageCardProps) {
   switch (card.type) {
     case "biggest-expense":
@@ -60,6 +63,14 @@ export function ClaraAgentMessageCard({
           card={card}
           compact={compact}
           onPrefill={onPrefill ?? (() => undefined)}
+        />
+      );
+    case "setup":
+      return (
+        <ClaraAgentSetupCard
+          card={card}
+          compact={compact}
+          onOpenSettings={onOpenSettings}
         />
       );
     default:
