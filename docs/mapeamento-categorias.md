@@ -2,22 +2,11 @@
 
 A Clara guarda tudo no SQLite deste computador. Não há sync de categorias com a nuvem.
 
-Os passos estão em Organização, Categorias, na seção Mapeamento e IA. O botão Como funciona leva até essa seção. Não há diálogo de primeiro uso nem redirecionamento próprio.
+Os passos estão em Organização, Configurações. O botão Como funciona, em Categorias, abre essa aba. Na primeira execução, se não houver conta nem conexão pessoal, o app abre Configurações na seção Conectar bancos.
 
 ## Integração com a configuração inicial
 
-O PR #10 entrou no `main` com as instruções do Pluggy Passport. A página dedicada de configuração inicial, com passos em array e redirecionamento quando não há contas, ainda não está no `main`. Esta branch não cria essa página e não redireciona.
-
-Os passos de mapeamento e de IA estão em `mappingAndAiSetupSteps`, em `src/lib/setup-steps.ts`. Cada item tem `id`, `title` e `paragraphs`.
-
-Quando essa página existir:
-
-1. Na página de configuração, concatene `mappingAndAiSetupSteps` depois dos passos de contas.
-2. Renderize com `SetupStepList` de `src/components/setup-steps.tsx`, passando `showAiConnect` para o passo `conectar-ia`.
-3. Mantenha a seção em Categorias, ou troque o conteúdo dela por um link para a página de configuração. Não reabra um diálogo de primeiro uso.
-4. O redirecionamento de primeiro uso continua sendo só o dessa página, quando não há contas.
-
-Enquanto a página não estiver no `main`, a seção em Categorias é o lugar dos passos. Encaixar depois só precisa concatenar o array.
+Os passos de mapeamento e de IA estão em `mappingAndAiSetupSteps`, em `src/lib/setup-steps.ts`. Cada item tem `id`, `title` e `paragraphs`. Configurações concatena esse array depois dos passos de bancos e renderiza o mapeamento com `SetupStepList`. A conexão da IA fica na seção Conectar IA, com o seletor e o status de cada provedor. Categorias só aponta para Configurações. Não há segunda cópia do passo a passo.
 
 ## O que são as categorias
 

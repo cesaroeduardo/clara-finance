@@ -1,7 +1,16 @@
 "use client";
 
-import { useId, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { StatusPill } from "@/components/ui/status-pill";
+import { CheckCircle, Clock, WarningCircle } from "@/components/icons";
 
 type ProviderStatus = {
   id: "claude" | "codex" | "gemini" | "cursor";
@@ -77,8 +86,19 @@ function statusLabel(provider: ProviderStatus) {
   return "Instalada, sem login";
 }
 
+function statusTone(provider: ProviderStatus) {
+  if (provider.loggedIn) return "positive" as const;
+  if (provider.installed) return "warning" as const;
+  return "neutral" as const;
+}
+
+function statusIcon(provider: ProviderStatus) {
+  if (provider.loggedIn) return CheckCircle;
+  if (provider.installed) return Clock;
+  return WarningCircle;
+}
+
 export function AiConnectPanel({ compact = false }: { compact?: boolean }) {
-  const group = useId();
   const { state, error, saving } = useSyncExternalStore(
     subscribe,
     getSnapshot,
@@ -109,51 +129,90 @@ export function AiConnectPanel({ compact = false }: { compact?: boolean }) {
     }
   }
 
+  const options = [
+    { value: "mock", label: "Clara local", disabled: false },
+    ...(state?.providers || []).map((provider) => ({
+      value: provider.id,
+      label: provider.label,
+      disabled: !provider.installed,
+    })),
+  ];
+
   return (
     <div className={compact ? "ai-connect ai-connect-compact" : "ai-connect"}>
       <p className="ai-connect-lead">
-        A Clara não guarda token de plano. Ela usa a CLI já instalada e logada
-        neste computador. O uso conta no limite do plano. O login fica na CLI,
-        não na Clara. Os dados enviados vão para o provedor escolhido, na nuvem.
+        Conectar uma IA serve para mapear categorias e tirar dúvidas sobre as
+        finanças na aba Conversar e no assistente.
       </p>
-      <div className="ai-connect-list" role="radiogroup" aria-label="Conectar IA">
-        <label className="ai-connect-option">
-          <input
-            type="radio"
-            name={group}
-            checked={state?.selected === "mock"}
-            disabled={!state || saving}
-            onChange={() => void choose("mock")}
-          />
-          <span>
+      <p className="ai-connect-lead">
+        Para conectar: instale a CLI, faça login com o plano e escolha o
+        provedor no seletor. A Clara não guarda token. O uso conta no limite do
+        plano. Os dados enviados vão para o provedor escolhido.
+      </p>
+      <label className="ai-connect-select">
+        Provedor
+        <Select
+          value={state?.selected ?? "mock"}
+          onValueChange={(next) => {
+            if (next == null) return;
+            void choose(next as AiState["selected"]);
+          }}
+          disabled={!state || saving}
+          items={options.map((option) => ({
+            value: option.value,
+            label: option.label,
+          }))}
+        >
+          <SelectTrigger aria-label="Conectar IA">
+            <SelectValue placeholder="Escolher provedor" />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((option) => (
+              <SelectItem
+                key={option.value}
+                value={option.value}
+                label={option.label}
+                disabled={option.disabled}
+              >
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </label>
+      <ul className="ai-provider-status">
+        <li>
+          <div>
             <strong>Clara local</strong>
             <small>Sem IA na nuvem. Continua o assistente local.</small>
-          </span>
-        </label>
+          </div>
+          <StatusPill tone="neutral" size="sm">
+            Sempre disponível
+          </StatusPill>
+        </li>
         {(state?.providers || []).map((provider) => (
-          <label className="ai-connect-option" key={provider.id}>
-            <input
-              type="radio"
-              name={group}
-              checked={state?.selected === provider.id}
-              disabled={!state || saving || !provider.installed}
-              onChange={() => void choose(provider.id)}
-            />
-            <span>
+          <li key={provider.id}>
+            <div>
               <strong>{provider.label}</strong>
               <small>
-                {statusLabel(provider)}. Plano: {provider.plan}.
+                Plano: {provider.plan}. {provider.detail}
               </small>
-              <small>{provider.detail}</small>
               {!provider.installed ? (
                 <code>{provider.installCommand}</code>
               ) : !provider.loggedIn ? (
                 <code>{provider.loginCommand}</code>
               ) : null}
-            </span>
-          </label>
+            </div>
+            <StatusPill
+              tone={statusTone(provider)}
+              size="sm"
+              icon={statusIcon(provider)}
+            >
+              {statusLabel(provider)}
+            </StatusPill>
+          </li>
         ))}
-      </div>
+      </ul>
       {error ? <p className="ai-connect-error">{error}</p> : null}
       <Button type="button" variant="outline" onClick={() => void loadAiStatus()}>
         Atualizar status

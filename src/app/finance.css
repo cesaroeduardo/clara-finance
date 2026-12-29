@@ -2864,36 +2864,48 @@ h1 {
   font-size: 13px;
   line-height: 1.5;
 }
-.ai-connect-list {
+.ai-connect-select {
+  display: grid;
+  gap: 6px;
+  max-width: 360px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.ai-provider-status {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.ai-connect-option {
+.ai-provider-status li {
   display: flex;
-  gap: 10px;
   align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
+  background: var(--card);
 }
-.ai-connect-option span {
+.ai-provider-status li > div {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-.ai-connect-option strong {
+.ai-provider-status strong {
   font-size: 13px;
   font-weight: 600;
 }
-.ai-connect-option small,
-.ai-connect-option code {
+.ai-provider-status small,
+.ai-provider-status code {
   color: var(--muted-foreground);
   font-size: 12px;
   line-height: 1.4;
 }
-.ai-connect-option code,
+.ai-provider-status code,
 .settings-view pre {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -2912,7 +2924,60 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-width: 720px;
+  max-width: 760px;
+}
+.settings-view .setup-card {
+  margin-top: 4px;
+}
+.settings-ai {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.setup-more {
+  margin: 8px 18px 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.setup-more summary {
+  cursor: pointer;
+  color: var(--foreground);
+  font-weight: 550;
+}
+.setup-more p {
+  margin: 8px 0 0;
+}
+.setup-more .pluggy-links {
+  margin-top: 8px;
+}
+.connect-banks-shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.connect-banks-shortcut p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.connect-banks-inline {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.setup-step-status {
+  margin-top: 4px;
 }
 .settings-view h1,
 .settings-view h2 {
@@ -3603,6 +3668,11 @@ body:has(.values-hidden) .amount {
   }
 }
 @media (max-width: 700px) {
+  .connect-banks-shortcut,
+  .ai-provider-status li {
+    flex-direction: column;
+    align-items: stretch;
+  }
   .sidebar {
     inset: auto 0 0;
     width: 100%;

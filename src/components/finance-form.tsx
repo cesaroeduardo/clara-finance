@@ -844,7 +844,7 @@ export function FinanceForm({
                       Acesso via API, vá em Conexões na API e copie o itemId da
                       conexão com o selo Disponível na API. Se o banco não
                       aparece, conecte-o na Carteira e selecione a conexão
-                      depois. O passo a passo fica em Contas, no botão Pluggy.
+                      depois. O passo a passo fica em Organização, Configurações.
                       Guias:{" "}
                       <a
                         href="https://passport.pluggy.ai/api-guide"

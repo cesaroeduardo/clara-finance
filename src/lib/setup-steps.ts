@@ -1,10 +1,6 @@
 /**
- * Passos de mapeamento e de IA para a página de configuração inicial.
- *
- * A página de configuração inicial em Organização, com os passos em um array
- * e o redirecionamento quando não há contas, ainda não está no main. Este
- * arquivo não redireciona. Essa página deve concatenar
- * `mappingAndAiSetupSteps` ao array dela. Ver docs/mapeamento-categorias.md.
+ * Passos de mapeamento e de IA para Configurações.
+ * A aba concatena este array depois dos passos de bancos.
  */
 export type SetupStep = {
   id: string;

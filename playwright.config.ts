@@ -9,6 +9,15 @@ export default defineConfig({
     channel: "chrome",
     viewport: { width: 1440, height: 1000 },
     trace: "retain-on-failure",
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: "http://127.0.0.1:3014",
+          localStorage: [{ name: "clara-connect-banks-skipped", value: "1" }],
+        },
+      ],
+    },
   },
   webServer: {
     command: process.env.E2E_PRODUCTION
