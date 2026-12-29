@@ -271,7 +271,7 @@ export function FinanceForm({
                     ? "O valor será somado ao progresso. Não movimenta contas."
                     : form.resource === "plan"
                       ? `Válido para ${monthLabel(planMonth)}. O limite do mês é a renda prevista ou recebida, menos o quanto guardar. Sem renda, vale o teto de gastos.`
-                      : "Valores importados. Edite a categoria ou o tipo."}
+                      : "Valores importados. Edite a categoria ou o tipo. Transferência interna não entra nos totais."}
                 </DialogDescription>
               )}
             </DialogHeader>
@@ -298,7 +298,7 @@ export function FinanceForm({
                       options={[
                         ["expense", "Saída"],
                         ["income", "Entrada"],
-                        ["transfer", "Transferência"],
+                        ["transfer", "Transferência interna"],
                       ]}
                     />
                     <Field title="Descrição" name="description">

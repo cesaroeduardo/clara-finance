@@ -20,6 +20,7 @@ import type {
 } from "./types";
 import { planForMonth, shiftMonth } from "./analytics";
 import { repairAccountInstitutions } from "./accounts";
+import { reclassifyInternalTransfers } from "./internal-transfers";
 import { cleanTransactionDescription, defaultCategorySeed } from "./categorize";
 import { initializeCategoryRules, listCategoryRules } from "./category-rules";
 import {
@@ -69,7 +70,7 @@ export function listPlanMonths(
   return plans;
 }
 
-const SCHEMA_VERSION = 43;
+const SCHEMA_VERSION = 44;
 const globalDb = globalThis as unknown as {
   financeDb?: Database.Database;
   financeDbSchemaVersion?: number;
@@ -753,34 +754,13 @@ export function db() {
       const previousMonth = shiftMonth(currentMonth, -1);
       for (const [id, description, amount, day, category, month] of [
         ["ifood", "iFood", 6740, "13", "Restaurantes", currentMonth],
-        [
-          "mercadolivre",
-          "Mercado Livre",
-          15990,
-          "14",
-          "Compras",
-          currentMonth,
-        ],
+        ["mercadolivre", "Mercado Livre", 15990, "14", "Compras", currentMonth],
         ["cursor", "Cursor", 10000, "16", "Assinaturas", currentMonth],
         ["ride99", "99 App", 1850, "17", "Transporte", currentMonth],
-        [
-          "youtube",
-          "YouTube Premium",
-          3490,
-          "19",
-          "Assinaturas",
-          currentMonth,
-        ],
+        ["youtube", "YouTube Premium", 3490, "19", "Assinaturas", currentMonth],
         ["amazon", "Amazon", 8990, "21", "Compras", currentMonth],
         ["prev-ifood", "iFood", 6120, "13", "Restaurantes", previousMonth],
-        [
-          "prev-cursor",
-          "Cursor",
-          10000,
-          "16",
-          "Assinaturas",
-          previousMonth,
-        ],
+        ["prev-cursor", "Cursor", 10000, "16", "Assinaturas", previousMonth],
       ] as const) {
         insert.run(
           `demo-${id}`,
@@ -841,8 +821,8 @@ export function db() {
            WHERE mode='demo' AND id='demo-goal-notebook'`,
         )
         .run(
-          "MacBook Pro 14\"",
-          "MacBook Pro 14\" M4 Pro, 24 GB.",
+          'MacBook Pro 14"',
+          'MacBook Pro 14" M4 Pro, 24 GB.',
           1899900,
           1899900,
           "target",
@@ -1011,14 +991,7 @@ export function db() {
         876543,
         812340,
       );
-      insert.run(
-        "demo-bova11",
-        "BOVA11",
-        "Clear",
-        "ETF",
-        1234567,
-        1189340,
-      );
+      insert.run("demo-bova11", "BOVA11", "Clear", "ETF", 1234567, 1189340);
       database
         .prepare("INSERT INTO schema_migrations(version) VALUES(36)")
         .run();
@@ -1318,6 +1291,32 @@ export function db() {
         .prepare("INSERT INTO schema_migrations(version) VALUES(43)")
         .run();
     })();
+  if (
+    !database.prepare("SELECT 1 FROM schema_migrations WHERE version=44").get()
+  )
+    database.transaction(() => {
+      database.exec(`
+        ALTER TABLE transactions ADD COLUMN pluggy_type TEXT;
+        ALTER TABLE transactions ADD COLUMN operation_type TEXT;
+        ALTER TABLE transactions ADD COLUMN pluggy_category TEXT;
+        ALTER TABLE transactions ADD COLUMN pluggy_category_id TEXT;
+        ALTER TABLE transactions ADD COLUMN payment_method TEXT;
+        ALTER TABLE transactions ADD COLUMN payer_document TEXT;
+        ALTER TABLE transactions ADD COLUMN receiver_document TEXT;
+        ALTER TABLE transactions ADD COLUMN payer_name TEXT;
+        ALTER TABLE transactions ADD COLUMN receiver_name TEXT;
+        CREATE TABLE IF NOT EXISTS holder_documents (
+          mode TEXT NOT NULL,
+          document TEXT NOT NULL,
+          PRIMARY KEY (mode, document)
+        );
+      `);
+      reclassifyInternalTransfers(database, "personal");
+      reclassifyInternalTransfers(database, "demo");
+      database
+        .prepare("INSERT INTO schema_migrations(version) VALUES(44)")
+        .run();
+    })();
   globalDb.financeDb = database;
   globalDb.financeDbSchemaVersion = SCHEMA_VERSION;
   return database;
@@ -1367,8 +1366,8 @@ function seedDemoCompletedGoals(database: Database.Database) {
   const completed = [
     [
       "demo-goal-notebook",
-      "MacBook Pro 14\"",
-      "MacBook Pro 14\" M4 Pro, 24 GB.",
+      'MacBook Pro 14"',
+      'MacBook Pro 14" M4 Pro, 24 GB.',
       1899900,
       stamp(10, 8),
       "target",
@@ -1453,22 +1452,8 @@ function seedDemoInvestments(database: Database.Database) {
       1478920,
     ],
     ["demo-bbas3", "BBAS3", "XP Investimentos", "EQUITY", 876543, 812340],
-    [
-      "demo-etf-ibov",
-      "ETF Ibovespa",
-      "Clear",
-      "ETF",
-      1234567,
-      1189340,
-    ],
-    [
-      "demo-prev",
-      "Previdência PGBL",
-      "Itaú",
-      "SECURITY",
-      1876432,
-      1750890,
-    ],
+    ["demo-etf-ibov", "ETF Ibovespa", "Clear", "ETF", 1234567, 1189340],
+    ["demo-prev", "Previdência PGBL", "Itaú", "SECURITY", 1876432, 1750890],
     [
       "demo-coe",
       "COE XP Estruturado",
@@ -2095,6 +2080,7 @@ function seedDemo(database: Database.Database) {
 
 export function getData(mode: Mode): FinanceData {
   const database = db();
+  reclassifyInternalTransfers(database, mode);
   reconcileRecurrings(database, mode);
   const query = <T>(sql: string) => database.prepare(sql).all(mode) as T[];
   const legacy = mapPlanRow(
@@ -2123,7 +2109,8 @@ export function getData(mode: Mode): FinanceData {
     ),
     transactions: query<Transaction>(
       `SELECT id,description,amount,kind,date,status,category,account_id AS accountId,source,currency,
-              installment_number AS installmentNumber, installment_total AS installmentTotal
+              installment_number AS installmentNumber, installment_total AS installmentTotal,
+              pluggy_type AS pluggyType
        FROM transactions WHERE mode=? ORDER BY date DESC,rowid DESC`,
     ),
     investments: query<Investment>(

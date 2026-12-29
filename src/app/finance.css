@@ -1802,6 +1802,9 @@ h1 {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.transaction-internal {
+  color: var(--muted-foreground);
+}
 .transactions-table th:nth-child(2),
 .transactions-table td:nth-child(2) {
   width: 16%;

@@ -14,6 +14,7 @@ export type Transaction = {
   currency: string;
   installmentNumber: number | null;
   installmentTotal: number | null;
+  pluggyType?: "CREDIT" | "DEBIT" | null;
 };
 export type RecurringKind = "income" | "expense";
 export type RecurringType = "fixed" | "installment";
