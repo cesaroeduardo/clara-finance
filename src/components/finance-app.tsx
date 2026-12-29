@@ -219,6 +219,8 @@ export function FinanceApp() {
     [refresh, setRefresh] = useState(0),
     [error, setError] = useState("");
   const pendingRuleSuggestion = useRef<CategoryRuleSuggestion | null>(null);
+  const formOpen = useRef(false);
+  formOpen.current = Boolean(form);
   const [categoryView, setCategoryView] = useState<CategoryViewState>({
     view: "categories",
     categoryId: "all",
@@ -457,6 +459,15 @@ export function FinanceApp() {
       setRefresh((v) => v + 1);
       if (!options?.silent)
         toast.success(method === "DELETE" ? "Registro excluído." : "Salvo.");
+      const suggestion = result?.categoryRuleSuggestion;
+      if (
+        resource === "transactions" &&
+        !formOpen.current &&
+        suggestion &&
+        typeof suggestion === "object" &&
+        "transactionId" in suggestion
+      )
+        setRuleSuggestion(suggestion as CategoryRuleSuggestion);
       return result as Record<string, unknown>;
     },
     [mode],
@@ -1002,10 +1013,10 @@ export function FinanceApp() {
             <CategoryRuleSuggestionDialog
               suggestion={ruleSuggestion}
               onDecline={() => setRuleSuggestion(null)}
-              onConfirm={async () => {
+              onConfirm={async (operator) => {
                 const result = await mutate(
                   "category-rule-apply",
-                  { transactionId: ruleSuggestion.transactionId },
+                  { transactionId: ruleSuggestion.transactionId, operator },
                   "POST",
                   { silent: true },
                 );

@@ -4,6 +4,7 @@ import {
   categorizeTransaction,
   cleanTransactionDescription,
   isBillPayment,
+  matchingCategoryRule,
   normalizeText,
 } from "./categorize";
 import { transactionKind } from "./transaction-kind";
@@ -307,9 +308,13 @@ export function reclassifyInternalTransfers(
   database.transaction(() => {
     for (const row of rows) {
       if (row.userCategorized) continue;
-      const kind = nextKind.get(row.id) || row.kind;
+      let kind = nextKind.get(row.id) || row.kind;
       let category = row.category;
-      if (kind === "transfer") category = fallback.transferCategory;
+      const rule = matchingCategoryRule(row.description, rules);
+      if (rule?.action === "internal_transfer" && row.kind === "transfer") {
+        kind = "transfer";
+        category = rule.category;
+      } else if (kind === "transfer") category = fallback.transferCategory;
       else if (
         row.category === fallback.transferCategory ||
         protectedFromAutoTransfer(row, rules)

@@ -100,16 +100,33 @@ export function listCategoryRules(
   database: Database.Database,
   mode: Mode,
 ): CategoryRule[] {
+  const columns = database.pragma("table_info(category_rules)") as {
+    name: string;
+  }[];
+  const action = columns.some((column) => column.name === "action")
+    ? "r.action"
+    : "'category' AS action";
   return (
     database
       .prepare(
         `SELECT r.id, r.category_id AS categoryId, c.name AS category,
-      r.match_text AS match, r.operator, r.priority, r.active
+      r.match_text AS match, r.operator, r.priority, r.active,
+      ${action}
       FROM category_rules r JOIN categories c ON c.id=r.category_id AND c.mode=r.mode
       WHERE r.mode=? ORDER BY r.priority, r.rowid`,
       )
-      .all(mode) as Array<Omit<CategoryRule, "active"> & { active: number }>
-  ).map((rule) => ({ ...rule, active: Boolean(rule.active) }));
+      .all(mode) as Array<
+      Omit<CategoryRule, "active" | "action"> & {
+        active: number;
+        action: string | null;
+      }
+    >
+  ).map((rule) => ({
+    ...rule,
+    active: Boolean(rule.active),
+    action:
+      rule.action === "internal_transfer" ? "internal_transfer" : "category",
+  }));
 }
 
 export function categoryFallback(database: Database.Database, mode: Mode) {

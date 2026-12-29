@@ -48,12 +48,14 @@ export type Category = {
   sortOrder: number;
   taxonomyKey?: string | null;
 };
+export type CategoryRuleAction = "category" | "internal_transfer";
 export type CategoryRule = {
   id: string;
   categoryId: string;
   category: string;
   match: string;
   operator: "contains" | "equals";
+  action: CategoryRuleAction;
 
   priority: number;
   active: boolean;

@@ -38,7 +38,7 @@ Agente com componentes agênticos.
 ## Recursos
 
 - Dashboard com resultado mensal, entradas, saídas, fluxo acumulado e gráficos
-- Lançamentos manuais, categorias personalizadas e regras de classificação automática
+- Lançamentos manuais, categorias personalizadas e regras de classificação automática, inclusive para marcar transferência interna
 - Passos de categorias, regras, transferências e conexão com IA em Organização, Categorias
 - Conversa e assistente pela CLI do plano já logado (Claude Code, Codex, Gemini ou Cursor), sem a Clara guardar token
 - CLI e servidor MCP locais para revisar e mapear categorias

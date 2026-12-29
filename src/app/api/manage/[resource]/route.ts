@@ -22,6 +22,10 @@ import { categoryFallback, listCategoryRules } from "@/lib/category-rules";
 import { normalizeMatchKey } from "@/lib/recurring";
 import { manageCategoryRule } from "@/lib/manage-category-rules";
 import {
+  applySavedCategoryRule,
+  previewCategoryRule,
+} from "@/lib/category-rule-apply";
+import {
   applySuggestedCategoryRule,
   suggestCategoryRule,
 } from "@/lib/category-rule-suggest";
@@ -31,6 +35,7 @@ const resources = [
   "categories",
   "category-rules",
   "category-rule-apply",
+  "category-rule-preview",
   "goals",
   "investments",
   "connections",
@@ -48,20 +53,45 @@ async function handle(request: NextRequest, context: Context) {
       body = await request.json();
     if (!body || typeof body !== "object" || Array.isArray(body))
       throw new AppError("Envie os campos do registro.");
-    if (resource === "category-rules")
+    if (resource === "category-rule-preview") {
+      if (request.method !== "POST")
+        throw new AppError("Use POST para pré-visualizar a regra.");
+      return NextResponse.json(previewCategoryRule(database, mode, body));
+    }
+    if (resource === "category-rules") {
+      const saved = manageCategoryRule(database, mode, request.method, body);
+      const updated =
+        request.method !== "DELETE" && body.applyExisting === true
+          ? applySavedCategoryRule(
+              database,
+              mode,
+              saved.id,
+              body.includeManual === true,
+            )
+          : 0;
       return NextResponse.json(
-        manageCategoryRule(database, mode, request.method, body),
+        { ...saved, updated },
         {
           status: request.method === "POST" ? 201 : 200,
         },
       );
+    }
     if (resource === "category-rule-apply") {
       if (request.method !== "POST")
         throw new AppError("Use POST para criar a regra.");
       if (typeof body.transactionId !== "string" || !body.transactionId)
         throw new AppError("Informe o lançamento.");
+      const operator =
+        body.operator === "contains" || body.operator === "equals"
+          ? body.operator
+          : undefined;
       return NextResponse.json(
-        applySuggestedCategoryRule(database, mode, body.transactionId),
+        applySuggestedCategoryRule(
+          database,
+          mode,
+          body.transactionId,
+          operator,
+        ),
         { status: 201 },
       );
     }
@@ -195,6 +225,7 @@ async function handle(request: NextRequest, context: Context) {
       )
         throw new AppError("Conta inválida.");
       const previousCategory = existing ? String(existing.category) : null;
+      const previousKind = existing ? String(existing.kind) : null;
       let category = row.category;
       if (existing?.source === "pluggy") {
         const fallback = categoryFallback(database, mode);
@@ -230,7 +261,7 @@ async function handle(request: NextRequest, context: Context) {
             row.status,
             row.category,
             row.accountId,
-            categoryChanged ? 1 : 0,
+            categoryChanged || previousKind !== row.kind ? 1 : 0,
             id,
             mode,
           );
@@ -251,8 +282,11 @@ async function handle(request: NextRequest, context: Context) {
             row.accountId,
             row.category === "Sem categoria" ? 0 : 1,
           );
-      const categoryRuleSuggestion =
-        categoryChanged && category === row.category
+      const markedTransfer =
+        row.kind === "transfer" && previousKind !== "transfer";
+      const categoryRuleSuggestion = markedTransfer
+        ? suggestCategoryRule(database, mode, id)
+        : categoryChanged && category === row.category
           ? suggestCategoryRule(database, mode, id, { previousCategory })
           : null;
       return NextResponse.json(

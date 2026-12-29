@@ -38,15 +38,15 @@ export function manageCategoryRule(
   if (
     database
       .prepare(
-        "SELECT 1 FROM category_rules WHERE mode=? AND operator=? AND match_key=? AND id!=?",
+        "SELECT 1 FROM category_rules WHERE mode=? AND operator=? AND match_key=? AND action=? AND id!=?",
       )
-      .get(mode, rule.operator, matchKey, id)
+      .get(mode, rule.operator, matchKey, rule.action, id)
   )
     throw new AppError("Já existe uma regra com esta condição.");
   if (method === "POST")
     database
       .prepare(
-        "INSERT INTO category_rules(id,mode,category_id,match_text,match_key,operator,priority,active) VALUES(?,?,?,?,?,?,?,?)",
+        "INSERT INTO category_rules(id,mode,category_id,match_text,match_key,operator,priority,active,action) VALUES(?,?,?,?,?,?,?,?,?)",
       )
       .run(
         id,
@@ -58,11 +58,12 @@ export function manageCategoryRule(
 
         rule.priority,
         Number(rule.active),
+        rule.action,
       );
   else
     database
       .prepare(
-        "UPDATE category_rules SET category_id=?,match_text=?,match_key=?,operator=?,priority=?,active=? WHERE id=? AND mode=?",
+        "UPDATE category_rules SET category_id=?,match_text=?,match_key=?,operator=?,priority=?,active=?,action=? WHERE id=? AND mode=?",
       )
       .run(
         rule.categoryId,
@@ -72,6 +73,7 @@ export function manageCategoryRule(
 
         rule.priority,
         Number(rule.active),
+        rule.action,
         id,
         mode,
       );

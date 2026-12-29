@@ -70,7 +70,7 @@ export function listPlanMonths(
   return plans;
 }
 
-const SCHEMA_VERSION = 44;
+const SCHEMA_VERSION = 45;
 const globalDb = globalThis as unknown as {
   financeDb?: Database.Database;
   financeDbSchemaVersion?: number;
@@ -1291,6 +1291,16 @@ export function db() {
         .prepare("INSERT INTO schema_migrations(version) VALUES(43)")
         .run();
     })();
+  const ruleColumns = database.pragma("table_info(category_rules)") as {
+    name: string;
+  }[];
+  if (
+    ruleColumns.length &&
+    !ruleColumns.some((column) => column.name === "action")
+  )
+    database.exec(
+      "ALTER TABLE category_rules ADD COLUMN action TEXT NOT NULL DEFAULT 'category'",
+    );
   if (
     !database.prepare("SELECT 1 FROM schema_migrations WHERE version=44").get()
   )
@@ -1315,6 +1325,45 @@ export function db() {
       reclassifyInternalTransfers(database, "demo");
       database
         .prepare("INSERT INTO schema_migrations(version) VALUES(44)")
+        .run();
+    })();
+  if (
+    !database.prepare("SELECT 1 FROM schema_migrations WHERE version=45").get()
+  )
+    database.transaction(() => {
+      const columns = database.pragma("table_info(category_rules)") as {
+        name: string;
+      }[];
+      if (!columns.some((column) => column.name === "action"))
+        database.exec(
+          "ALTER TABLE category_rules ADD COLUMN action TEXT NOT NULL DEFAULT 'category'",
+        );
+      database.exec(`
+        CREATE TABLE category_rules_v45 (
+          id TEXT PRIMARY KEY,
+          mode TEXT NOT NULL CHECK(mode IN ('personal','demo')),
+          category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+          match_text TEXT NOT NULL,
+          match_key TEXT NOT NULL,
+          operator TEXT NOT NULL DEFAULT 'contains' CHECK(operator IN ('contains','equals')),
+          priority INTEGER NOT NULL DEFAULT 100 CHECK(priority BETWEEN 0 AND 9999),
+          active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
+          action TEXT NOT NULL DEFAULT 'category' CHECK(action IN ('category','internal_transfer')),
+          UNIQUE(mode, operator, match_key, action)
+        );
+        INSERT INTO category_rules_v45(
+          id, mode, category_id, match_text, match_key, operator, priority, active, action
+        )
+        SELECT id, mode, category_id, match_text, match_key, operator, priority, active,
+               CASE WHEN action='internal_transfer' THEN 'internal_transfer' ELSE 'category' END
+        FROM category_rules;
+        DROP TABLE category_rules;
+        ALTER TABLE category_rules_v45 RENAME TO category_rules;
+        CREATE INDEX category_rules_mode_order ON category_rules(mode, active, priority);
+        CREATE INDEX category_rules_category ON category_rules(category_id);
+      `);
+      database
+        .prepare("INSERT INTO schema_migrations(version) VALUES(45)")
         .run();
     })();
   globalDb.financeDb = database;

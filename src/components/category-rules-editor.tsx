@@ -7,6 +7,8 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { FieldSelect } from "./ui/field-select";
+import { Checkbox, CheckboxIndicator } from "./ui/checkbox";
+import { Check } from "@/components/icons";
 import {
   Dialog,
   DialogContent,
@@ -49,9 +51,11 @@ export function CategoryRulesTable({
   const rules = data.categoryRules.filter(
     (rule) =>
       (categoryId === "all" || rule.categoryId === categoryId) &&
-      normalizeText(`${rule.match} ${rule.category}`).includes(
-        normalizeText(query.trim()),
-      ),
+      normalizeText(
+        `${rule.match} ${rule.category} ${
+          rule.action === "internal_transfer" ? "transferência interna" : ""
+        }`,
+      ).includes(normalizeText(query.trim())),
   );
   useEffect(() => {
     if (createRuleKey > 0) setEditing("new");
@@ -113,8 +117,9 @@ export function CategoryRulesTable({
           />
         </div>
         <p className="category-rules-help category-rules-table-help">
-          Aplicadas na importação a novos lançamentos e aos que estão sem
-          categoria. Classificações anteriores são mantidas.
+          Ao salvar, a regra pode ser aplicada aos lançamentos existentes.
+          Edições manuais só mudam se você marcar essa opção. Nas próximas
+          importações, a regra vale para os lançamentos novos.
         </p>
         {rules.length ? (
           <div className="table-scroll">
@@ -126,6 +131,7 @@ export function CategoryRulesTable({
                 <tr>
                   <th>Condição</th>
                   <th>Descrição</th>
+                  <th>Efeito</th>
                   <th>Categoria</th>
                   <th>Prioridade</th>
                   <th>Situação</th>
@@ -141,6 +147,11 @@ export function CategoryRulesTable({
                       {rule.operator === "equals" ? "É igual a" : "Contém"}
                     </td>
                     <td className="category-rule-match">{rule.match}</td>
+                    <td>
+                      {rule.action === "internal_transfer"
+                        ? "Transferência interna"
+                        : "Categoria"}
+                    </td>
                     <td>
                       <span className="category-rule-category">
                         <CategoryMark
@@ -224,29 +235,79 @@ function RuleDialog({
   mutate: Mutate;
   onClose: () => void;
 }) {
+  const transferCategoryId =
+    data.categories.find((category) => category.name === "Transferências")
+      ?.id || categoryId;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(true);
+  const [action, setAction] = useState(rule?.action || "category");
+  const [selectedCategoryId, setSelectedCategoryId] = useState(
+    rule?.categoryId ||
+      categoryId ||
+      uncategorizedCategoryId(data.categories),
+  );
+  const [pending, setPending] = useState<{
+    payload: Record<string, unknown>;
+    affected: number;
+    manual: number;
+  } | null>(null);
+  const [includeManual, setIncludeManual] = useState(false);
+  async function persist(
+    payload: Record<string, unknown>,
+    applyExisting: boolean,
+  ) {
+    await mutate(
+      "category-rules",
+      {
+        ...payload,
+        applyExisting,
+        includeManual: applyExisting && includeManual,
+      },
+      rule ? "PATCH" : "POST",
+    );
+    setPending(null);
+    setOpen(false);
+  }
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     event.stopPropagation();
     const fields = Object.fromEntries(new FormData(event.currentTarget));
+    const payload = {
+      ...(rule ? { id: rule.id } : {}),
+      categoryId: selectedCategoryId,
+      match: fields.match,
+      operator: fields.operator,
+      action,
+      priority: Number(fields.priority),
+      active: fields.active === "yes",
+    };
     setBusy(true);
     setError("");
     try {
-      await mutate(
-        "category-rules",
+      const response = await fetch(
+        `/api/manage/category-rule-preview?mode=${data.mode}`,
         {
-          ...(rule ? { id: rule.id } : {}),
-          categoryId: fields.categoryId,
-          match: fields.match,
-          operator: fields.operator,
-          priority: Number(fields.priority),
-          active: fields.active === "yes",
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
         },
-        rule ? "PATCH" : "POST",
       );
-      setOpen(false);
+      const preview = (await response.json()) as {
+        affected?: number;
+        manual?: number;
+        error?: string;
+      };
+      if (!response.ok)
+        throw new Error(preview.error || "Não foi possível salvar a regra.");
+      const affected = preview.affected ?? 0;
+      const manual = preview.manual ?? 0;
+      if (affected + manual > 0) {
+        setIncludeManual(false);
+        setPending({ payload, affected, manual });
+        return;
+      }
+      await persist(payload, false);
     } catch (error) {
       setError(
         error instanceof Error
@@ -323,15 +384,40 @@ function RuleDialog({
               />
             </div>
             <div className="form-field">
+              <Label htmlFor="rule-action">Efeito</Label>
+              <FieldSelect
+                id="rule-action"
+                name="action"
+                value={action}
+                onValueChange={(value) => {
+                  const next =
+                    value === "internal_transfer"
+                      ? "internal_transfer"
+                      : "category";
+                  setAction(next);
+                  if (
+                    next === "internal_transfer" &&
+                    selectedCategoryId ===
+                      uncategorizedCategoryId(data.categories)
+                  )
+                    setSelectedCategoryId(transferCategoryId);
+                }}
+                options={[
+                  { value: "category", label: "Definir categoria" },
+                  {
+                    value: "internal_transfer",
+                    label: "Transferência interna",
+                  },
+                ]}
+              />
+            </div>
+            <div className="form-field">
               <Label htmlFor="rule-category">Categoria</Label>
               <FieldSelect
                 id="rule-category"
                 name="categoryId"
-                defaultValue={
-                  rule?.categoryId ||
-                  categoryId ||
-                  uncategorizedCategoryId(data.categories)
-                }
+                value={selectedCategoryId}
+                onValueChange={setSelectedCategoryId}
                 options={categoriesWithUncategorizedFirst(data.categories).map(
                   (category) => ({
                     value: category.id,
@@ -399,6 +485,98 @@ function RuleDialog({
           </div>
         </form>
       </DialogContent>
+      {pending ? (
+        <Dialog
+          open
+          onOpenChange={(next) => {
+            if (!next && !busy) setPending(null);
+          }}
+        >
+          <DialogContent
+            role="alertdialog"
+            className="finance-dialog sm:max-w-[440px] p-7"
+            showCloseButton={false}
+          >
+            <DialogHeader>
+              <DialogTitle>Aplicar regra</DialogTitle>
+              <DialogDescription>
+                {(() => {
+                  const count = includeManual
+                    ? pending.affected + pending.manual
+                    : pending.affected;
+                  if (count === 0)
+                    return "Nenhum lançamento será alterado sem incluir os editados manualmente. Aplicar agora?";
+                  if (count === 1)
+                    return "Esta regra corresponde a 1 lançamento existente. Aplicar agora?";
+                  return `Esta regra corresponde a ${count} lançamentos existentes. Aplicar agora?`;
+                })()}
+              </DialogDescription>
+            </DialogHeader>
+            {pending.manual > 0 ? (
+              <label className="rule-apply-manual">
+                <Checkbox
+                  checked={includeManual}
+                  onCheckedChange={(checked) =>
+                    setIncludeManual(checked === true)
+                  }
+                >
+                  <CheckboxIndicator>
+                    <Check size={12} weight="bold" />
+                  </CheckboxIndicator>
+                </Checkbox>
+                Aplicar também aos editados manualmente
+              </label>
+            ) : null}
+            {error ? (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <div className="form-actions">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                autoFocus
+                onClick={() => {
+                  setBusy(true);
+                  setError("");
+                  void persist(pending.payload, false)
+                    .catch((err) => {
+                      setError(
+                        err instanceof Error
+                          ? err.message
+                          : "Não foi possível salvar a regra.",
+                      );
+                    })
+                    .finally(() => setBusy(false));
+                }}
+              >
+                Não
+              </Button>
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setBusy(true);
+                  setError("");
+                  void persist(pending.payload, true)
+                    .catch((err) => {
+                      setError(
+                        err instanceof Error
+                          ? err.message
+                          : "Não foi possível salvar a regra.",
+                      );
+                    })
+                    .finally(() => setBusy(false));
+                }}
+              >
+                Sim
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </Dialog>
   );
 }
