@@ -9,7 +9,7 @@ import {
   buildClaudeInvocation,
   buildCodexInvocation,
   buildCursorInvocation,
-  buildGeminiInvocation,
+  buildAntigravityInvocation,
   detectProviders,
   findBinary,
   parseCliLine,
@@ -56,7 +56,7 @@ test("detecta binário permitido no PATH e ignora nome fora da lista", () => {
 
 test("detecta instalação e login com processo mockado", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "clara-detect-"));
-  for (const name of ["claude", "codex", "gemini", "cursor-agent"]) {
+  for (const name of ["claude", "codex", "agy", "cursor-agent"]) {
     const file = path.join(dir, name);
     fs.writeFileSync(file, "#!/bin/sh\n");
     fs.chmodSync(file, 0o755);
@@ -67,25 +67,21 @@ test("detecta instalação e login com processo mockado", async () => {
     const loggedIn = path.basename(file) !== "codex";
     return fakeChild("", loggedIn ? 0 : 1);
   }) as unknown as SpawnFn;
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "clara-home-"));
-  fs.mkdirSync(path.join(home, ".gemini"));
-  fs.writeFileSync(path.join(home, ".gemini", "oauth_creds.json"), "{}");
   const rows = await detectProviders({
     env: { PATH: dir },
     spawnFn,
-    home,
   });
   assert.equal(rows.find((row) => row.id === "claude")?.loggedIn, true);
   assert.equal(rows.find((row) => row.id === "codex")?.loggedIn, false);
-  assert.equal(rows.find((row) => row.id === "gemini")?.loggedIn, true);
+  assert.equal(rows.find((row) => row.id === "antigravity")?.loggedIn, true);
   assert.equal(rows.find((row) => row.id === "cursor")?.installed, true);
   assert.deepEqual(calls, [
     "claude auth status",
     "codex login status",
+    "agy login --status",
     "cursor-agent status",
   ]);
   fs.rmSync(dir, { recursive: true, force: true });
-  fs.rmSync(home, { recursive: true, force: true });
 });
 
 test("monta o comando headless documentado de cada CLI", () => {
@@ -109,7 +105,9 @@ test("monta o comando headless documentado de cada CLI", () => {
   assert.equal(codex.args.includes("--sandbox"), true);
   assert.equal(codex.args.includes("read-only"), true);
   assert.equal(
-    codex.args.some((arg) => arg.startsWith("mcp_servers.clara-finance.command=")),
+    codex.args.some((arg) =>
+      arg.startsWith("mcp_servers.clara-finance.command="),
+    ),
     true,
   );
   assert.equal(
@@ -119,19 +117,33 @@ test("monta o comando headless documentado de cada CLI", () => {
     true,
   );
 
-  const gemini = buildGeminiInvocation("oi", launch, work);
-  assert.deepEqual(gemini.args.slice(0, 4), [
+  const agy = buildAntigravityInvocation("oi", launch, work);
+  assert.equal(agy.binary, "agy");
+  assert.equal(agy.args.includes("--no-server"), true);
+  assert.equal(agy.args.includes("--dangerously-skip-permissions"), false);
+  assert.deepEqual(agy.args.slice(-4), [
     "-p",
     "oi",
     "--output-format",
     "stream-json",
   ]);
-  assert.equal(gemini.args.includes("--skip-trust"), true);
-  assert.equal(gemini.args.includes("--allowed-mcp-server-names"), true);
-  const geminiSettings = JSON.parse(
-    fs.readFileSync(path.join(work, ".gemini", "settings.json"), "utf8"),
-  ) as { mcpServers: { "clara-finance": { trust: boolean } } };
-  assert.equal(geminiSettings.mcpServers["clara-finance"].trust, true);
+  const settings = JSON.parse(agy.args[agy.args.indexOf("--settings") + 1]);
+  assert.equal(settings.toolPermission, "strict");
+  assert.equal(settings.permissions.deny.includes("command(*)"), true);
+  assert.equal(
+    settings.permissions.allow.includes("mcp(clara-finance/list_transactions)"),
+    true,
+  );
+  const mcp = JSON.parse(
+    fs.readFileSync(path.join(work, ".agents", "mcp_config.json"), "utf8"),
+  );
+  assert.deepEqual(mcp.mcpServers["clara-finance"].enabledTools, [
+    ...CLARA_MCP_TOOLS,
+  ]);
+  assert.equal(
+    mcp.mcpServers["clara-finance"].env.DATABASE_PATH,
+    launch.env.DATABASE_PATH,
+  );
 
   const cursor = buildCursorInvocation("oi", launch, work, "cursor-agent");
   assert.equal(cursor.args.includes("-p"), true);
@@ -190,11 +202,10 @@ test("lê a saída em streaming de cada CLI", () => {
   );
   assert.equal(
     parseCliLine(
-      "gemini",
+      "antigravity",
       JSON.stringify({
-        type: "message",
-        role: "assistant",
-        content: "Certo",
+        event: "step_update",
+        step_update: { step_type: "agent_response", text_delta: "Certo" },
       }),
     ),
     "Certo",
@@ -213,7 +224,7 @@ test("lê a saída em streaming de cada CLI", () => {
 
 test("adaptador de cada CLI lê o processo mockado", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "clara-run-"));
-  for (const name of ["claude", "codex", "gemini", "cursor-agent"]) {
+  for (const name of ["claude", "codex", "agy", "cursor-agent"]) {
     const file = path.join(dir, name);
     fs.writeFileSync(file, "#!/bin/sh\n");
     fs.chmodSync(file, 0o755);
@@ -229,11 +240,30 @@ test("adaptador de cada CLI lê o processo mockado", async () => {
       type: "item.completed",
       item: { text: "Codex ok" },
     })}\n`,
-    gemini: `${JSON.stringify({
-      type: "message",
-      role: "assistant",
-      content: "Gemini ok",
-    })}\n`,
+    agy:
+      [
+        {
+          event: "step_update",
+          step_update: {
+            step_type: "agent_response",
+            text_delta: "Antigravity ",
+          },
+        },
+        {
+          event: "step_update",
+          step_update: { step_type: "tool", text_delta: "não mostrar" },
+        },
+        {
+          event: "step_update",
+          step_update: { step_type: "agent_response", text_delta: "ok" },
+        },
+        {
+          event: "result",
+          result: { status: "SUCCESS", response: "Antigravity ok" },
+        },
+      ]
+        .map((event) => JSON.stringify(event))
+        .join("\n") + "\n",
     "cursor-agent": `${JSON.stringify({
       type: "assistant",
       message: { content: [{ type: "text", text: "Cursor ok" }] },
@@ -262,12 +292,12 @@ test("adaptador de cada CLI lê o processo mockado", async () => {
     );
     assert.equal(
       await runProviderChat({
-        provider: "gemini",
+        provider: "antigravity",
         prompt: "oi",
         spawnFn,
         timeoutMs: 1000,
       }),
-      "Gemini ok",
+      "Antigravity ok",
     );
     assert.equal(
       await runProviderChat({
@@ -328,4 +358,68 @@ test("MCP expõe escrita de lançamento e categoria, sem conta", () => {
     CLARA_MCP_TOOLS.some((name) => name.includes("account")),
     false,
   );
+});
+
+test("não confunde credenciais antigas com login do Antigravity", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "clara-agy-login-"));
+  const file = path.join(dir, "agy");
+  fs.writeFileSync(file, "#!/bin/sh\n");
+  fs.chmodSync(file, 0o755);
+  try {
+    const rows = await detectProviders({
+      env: { PATH: dir },
+      spawnFn: ((_, args) => {
+        assert.deepEqual(args, ["login", "--status"]);
+        return fakeChild("", 1);
+      }) as SpawnFn,
+    });
+    const google = rows.find((row) => row.id === "antigravity");
+    assert.equal(google?.installed, true);
+    assert.equal(google?.loggedIn, false);
+    assert.equal(google?.loginCommand, "agy login");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("Antigravity respeita resultado terminal e concatena deltas repetidos", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "clara-agy-run-"));
+  const file = path.join(dir, "agy");
+  fs.writeFileSync(file, "#!/bin/sh\n");
+  fs.chmodSync(file, 0o755);
+  const previous = process.env.PATH;
+  process.env.PATH = dir;
+  try {
+    const delta = {
+      event: "step_update",
+      step_update: { step_type: "agent_response", text_delta: "ha" },
+    };
+    const success = {
+      event: "result",
+      result: { status: "SUCCESS", response: "haha" },
+    };
+    const failure = {
+      event: "result",
+      result: { status: "ERROR", response: "" },
+    };
+    const run = (events: unknown[], code = 0) =>
+      runProviderChat({
+        provider: "antigravity",
+        prompt: "demo",
+        spawnFn: (() =>
+          fakeChild(
+            events.map((event) => JSON.stringify(event)).join("\n"),
+            code,
+          )) as unknown as SpawnFn,
+        timeoutMs: 1000,
+      });
+    assert.equal(await run([delta, delta, success]), "haha");
+    assert.equal(await run([success]), "haha");
+    await assert.rejects(run([delta, failure]), /não concluiu/);
+    await assert.rejects(run([delta, success], 1), /não concluiu/);
+    await assert.rejects(run([delta]), /não concluiu/);
+  } finally {
+    process.env.PATH = previous;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import path from "node:path";
-import { claraMcpLaunch } from "../src/lib/ai-cli";
+import fs from "node:fs";
+import os from "node:os";
+import { claraMcpLaunch, buildAntigravityInvocation } from "../src/lib/ai-cli";
 
 function startMcp() {
   const launch = claraMcpLaunch();
@@ -137,12 +139,68 @@ test("MCP responde initialize em Content-Length", async () => {
         clientInfo: { name: "legacy-client", version: "0" },
       },
     });
-    child.stdin.write(`Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`);
+    child.stdin.write(
+      `Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`,
+    );
     const reply = await pending;
     assert.equal(reply.id, 2);
     const result = reply.result as { protocolVersion?: string };
     assert.equal(result.protocolVersion, "2024-11-05");
   } finally {
     child.kill();
+  }
+});
+
+test("configuração MCP do Antigravity lê demo e preserva confirmação de escrita", async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "clara-agy-mcp-"));
+  const launch = claraMcpLaunch();
+  launch.env.DATABASE_PATH = path.join(directory, "fixture.sqlite");
+  buildAntigravityInvocation("Teste de dados fictícios", launch, directory);
+  const config = JSON.parse(
+    fs.readFileSync(path.join(directory, ".agents", "mcp_config.json"), "utf8"),
+  ).mcpServers["clara-finance"];
+  const child = spawn(config.command, config.args, {
+    cwd: config.cwd,
+    env: { ...process.env, ...config.env },
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  async function request(id: number, method: string, params: unknown) {
+    const reply = readNdjson(child);
+    child.stdin.write(
+      JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n",
+    );
+    const result = await reply;
+    assert.equal(result.id, id);
+    assert.equal(result.error, undefined);
+    return result.result as Record<string, unknown>;
+  }
+  try {
+    await request(1, "initialize", {
+      protocolVersion: "2025-06-18",
+      capabilities: {},
+      clientInfo: { name: "antigravity-fixture", version: "1" },
+    });
+    const list = await request(2, "tools/call", {
+      name: "list_categories",
+      arguments: { mode: "demo" },
+    });
+    const content = list.content as Array<{ type: string; text: string }>;
+    assert.ok(Array.isArray(JSON.parse(content[0].text)));
+    const blocked = await request(3, "tools/call", {
+      name: "delete_transaction",
+      arguments: { mode: "demo", id: "ficticio" },
+    });
+    const blockedContent = blocked.content as Array<{
+      type: string;
+      text: string;
+    }>;
+    assert.equal(JSON.parse(blockedContent[0].text).needsAuthorization, true);
+  } finally {
+    await new Promise<void>((resolve) => {
+      if (child.exitCode !== null) return resolve();
+      child.once("close", () => resolve());
+      child.kill();
+    });
+    fs.rmSync(directory, { recursive: true, force: true });
   }
 });

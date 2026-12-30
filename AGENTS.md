@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Mapeamento local
 
-Categorias e regras ficam no SQLite da máquina. Para listar lançamentos sem categoria ou aplicar regras, use `npm run map -- uncategorized` e `npm run map -- apply-rules`, ou o MCP `npm run mcp`. A conversa pode usar a CLI do plano já logado (`claude`, `codex`, `gemini`, `cursor-agent`). A Clara não guarda token. Não envie o banco para serviço remoto.
+Categorias e regras ficam no SQLite da máquina. Para listar lançamentos sem categoria ou aplicar regras, use `npm run map -- uncategorized` e `npm run map -- apply-rules`, ou o MCP `npm run mcp`. A conversa pode usar a CLI do plano já logado (`claude`, `codex`, `agy`, `cursor-agent`). A Clara não guarda token. Não envie o banco para serviço remoto.
 
 Regras de negócio e orquestração da IA: `docs/README.md`. O prompt de sistema da CLI é `docs/ia/prompt-sistema.md`. Não duplique esse texto no código.
 

@@ -6,7 +6,7 @@ Termos usados no app e nestes docs. Valores de exemplo são fictícios.
 
 **Categoria.** Rótulo de um lançamento, como Alimentação ou Sem categoria. Não há segundo nível de grupos na interface atual.
 
-**CLI de plano.** Programa local já logado: Claude Code (`claude`), Codex CLI (`codex`), Gemini CLI (`gemini`) ou Cursor CLI (`cursor-agent`). A Clara não guarda o token.
+**CLI de plano.** Programa local já logado: Claude Code (`claude`), Codex CLI (`codex`), Google Antigravity (`agy`) ou Cursor CLI (`cursor-agent`). A Clara não guarda o token.
 
 **Conexão.** Item da Pluggy gravado em `connections`. O identificador é o itemId.
 

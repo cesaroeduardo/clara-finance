@@ -53,23 +53,23 @@ A Clara não guarda token de plano. Em Configurações, a aba IA detecta as CLIs
 
 O uso conta no limite do plano. O login fica na CLI, não na Clara. Os dados enviados vão para o provedor escolhido, na nuvem.
 
-| CLI                         | Plano               | Login                                | Modo não interativo                                                            |
-| --------------------------- | ------------------- | ------------------------------------ | ------------------------------------------------------------------------------ |
-| Claude Code (`claude`)      | Pro ou Max          | `claude auth login`                  | `claude -p` com `--output-format stream-json` e `--mcp-config`                 |
-| Codex CLI (`codex`)         | ChatGPT Plus ou Pro | `codex login`                        | `codex exec --json` e MCP por `-c mcp_servers...`                              |
-| Gemini CLI (`gemini`)       | conta Google        | `gemini`, depois Sign in with Google | `gemini -p` com `--output-format stream-json` e MCP em `.gemini/settings.json` |
-| Cursor CLI (`cursor-agent`) | plano Cursor        | `cursor-agent login`                 | `cursor-agent -p --output-format stream-json` e MCP em `.cursor/mcp.json`      |
+| CLI                         | Plano               | Login                | Modo não interativo                                                           |
+| --------------------------- | ------------------- | -------------------- | ----------------------------------------------------------------------------- |
+| Claude Code (`claude`)      | Pro ou Max          | `claude auth login`  | `claude -p` com `--output-format stream-json` e `--mcp-config`                |
+| Codex CLI (`codex`)         | ChatGPT Plus ou Pro | `codex login`        | `codex exec --json` e MCP por `-c mcp_servers...`                             |
+| Google Antigravity (`agy`)  | conta Google        | `agy login`          | `agy -p` com `--output-format stream-json` e MCP em `.agents/mcp_config.json` |
+| Cursor CLI (`cursor-agent`) | plano Cursor        | `cursor-agent login` | `cursor-agent -p --output-format stream-json` e MCP em `.cursor/mcp.json`     |
 
 Instalação:
 
 ```bash
 curl -fsSL https://claude.ai/install.sh | bash
 curl -fsSL https://chatgpt.com/codex/install.sh | sh
-npm install -g @google/gemini-cli
+curl -fsSL https://antigravity.google/cli/install.sh | bash
 curl https://cursor.com/install -fsS | bash
 ```
 
-Status de login usados pela Clara: `claude auth status`, `codex login status` e `cursor-agent status`. A Gemini CLI não publica comando de status na documentação atual. A Clara procura a sessão em cache em `~/.gemini` depois do login com Google.
+Status de login usados pela Clara: `claude auth status`, `codex login status`, `agy login --status` e `cursor-agent status`. Para planos pessoais do Google, use Antigravity; a Gemini CLI legada não aceita mais esses planos. Se você selecionou Gemini anteriormente, faça login e selecione Google Antigravity nas Configurações.
 
 Sem CLI selecionada, a conversa continua local. Este app não tinha opção de chave de API.
 

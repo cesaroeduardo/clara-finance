@@ -53,7 +53,7 @@ export const mappingAndAiSetupSteps = [
     id: "conectar-ia",
     title: "Conectar uma IA",
     paragraphs: [
-      "A conversa e o assistente podem usar o plano da CLI já logada neste computador: Claude Code, Codex, Gemini ou Cursor.",
+      "A conversa e o assistente podem usar o plano da CLI já logada neste computador: Claude Code, Codex, Google Antigravity ou Cursor.",
       "Escolha a CLI abaixo. Sem CLI, a Clara local continua respondendo neste computador. Também dá para cadastrar o MCP da Clara no Claude Desktop, no ChatGPT ou no Cursor.",
     ],
   },

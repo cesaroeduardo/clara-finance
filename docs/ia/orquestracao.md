@@ -9,7 +9,7 @@ A Clara responde em português do Brasil, com a persona de `docs/ia/prompt-siste
 Há dois cérebros:
 
 - Sem CLI selecionada: assistente local. Ele responde perguntas já mapeadas (saldos, patrimônio, ritmo, metas, navegação). Não chama o MCP. Se a pessoa perguntar regra de negócio, aponta para `docs/` e para a conexão de uma CLI.
-- Com CLI selecionada: os mesmos pedidos mapeados continuam no assistente local, com o snapshot da tela e o cartão. A CLI entra só quando o pedido não está mapeado, pede regra de negócio ou pede escrita. Aí a Clara executa `claude`, `codex`, `gemini` ou `cursor-agent` neste computador, em modo não interativo, e passa o MCP local.
+- Com CLI selecionada: os mesmos pedidos mapeados continuam no assistente local, com o snapshot da tela e o cartão. A CLI entra só quando o pedido não está mapeado, pede regra de negócio ou pede escrita. Aí a Clara executa `claude`, `codex`, `agy` ou `cursor-agent` neste computador, em modo não interativo, e passa o MCP local.
 
 A IA externa (Claude Desktop, Cursor, Codex CLI cadastrado à mão) usa o mesmo MCP: `npm run mcp`.
 
@@ -225,12 +225,12 @@ Não há ferramenta para apagar regra, conta ou conexão. Não há ferramenta pa
 
 A Clara monta o comando. A pessoa só escolhe a CLI em Configurações, Conectar IA.
 
-| CLI         | Como a Clara chama                                                                                                                           | MCP                                                 | Observação                                                    |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------- |
-| Claude Code | `claude -p` com `stream-json`, `--mcp-config`, `--strict-mcp-config`, `--allowedTools` só das ferramentas da Clara, `--append-system-prompt` | arquivo temporário `claude-mcp.json`                | Ferramentas nativas da CLI ficam desligadas (`--tools` vazio) |
-| Codex CLI   | `codex exec --json`, sandbox `read-only`, `--ephemeral`, `--ignore-user-config`                                                              | `-c mcp_servers.clara-finance...`, `enabled_tools` e `default_tools_approval_mode=approve` | O prompt vai no argumento. A persona entra no texto do pedido |
-| Gemini CLI  | `gemini -p` com `stream-json`, `--allowed-mcp-server-names clara-finance`                                                                    | `.gemini/settings.json` temporário, `includeTools`  | Login detectado por arquivo em `~/.gemini`                    |
-| Cursor CLI  | `cursor-agent -p` (ou `agent`), `stream-json`, `--mode ask`, `--approve-mcps`                                                                | `.cursor/mcp.json` temporário                       | Workspace é a pasta temporária da chamada                     |
+| CLI                | Como a Clara chama                                                                                                                           | MCP                                                                                        | Observação                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| Claude Code        | `claude -p` com `stream-json`, `--mcp-config`, `--strict-mcp-config`, `--allowedTools` só das ferramentas da Clara, `--append-system-prompt` | arquivo temporário `claude-mcp.json`                                                       | Ferramentas nativas da CLI ficam desligadas (`--tools` vazio) |
+| Codex CLI          | `codex exec --json`, sandbox `read-only`, `--ephemeral`, `--ignore-user-config`                                                              | `-c mcp_servers.clara-finance...`, `enabled_tools` e `default_tools_approval_mode=approve` | O prompt vai no argumento. A persona entra no texto do pedido |
+| Google Antigravity | `agy -p` com `stream-json`, configurações restritas por execução                                                                             | `.agents/mcp_config.json` temporário, `enabledTools`                                       | `agy login --status`                                          |
+| Cursor CLI         | `cursor-agent -p` (ou `agent`), `stream-json`, `--mode ask`, `--approve-mcps`                                                                | `.cursor/mcp.json` temporário                                                              | Workspace é a pasta temporária da chamada                     |
 
 Todas recebem o mesmo prompt montado por `buildChatPrompt`: texto de `docs/ia/prompt-sistema.md`, modo atual, até 8 mensagens anteriores e o pedido.
 

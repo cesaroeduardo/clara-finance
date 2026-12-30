@@ -6,14 +6,19 @@ import { resolveDatabasePath } from "./database-path";
 import { CLARA_MCP_SERVER_NAME, CLARA_MCP_TOOLS } from "./clara-mcp-tools";
 import { readClaraSystemPrompt } from "./clara-docs";
 
-export const AI_PROVIDER_IDS = ["claude", "codex", "gemini", "cursor"] as const;
+export const AI_PROVIDER_IDS = [
+  "claude",
+  "codex",
+  "antigravity",
+  "cursor",
+] as const;
 export type AiProviderId = (typeof AI_PROVIDER_IDS)[number];
 export type AiSelection = "mock" | AiProviderId;
 
 export const ALLOWED_BINARIES = [
   "claude",
   "codex",
-  "gemini",
+  "agy",
   "cursor-agent",
   "agent",
 ] as const;
@@ -29,6 +34,7 @@ const PLAN_ENV_BLOCKLIST = [
   "CODEX_API_KEY",
   "GEMINI_API_KEY",
   "GOOGLE_API_KEY",
+  "AGY_ADC_AUTH",
   "CURSOR_API_KEY",
 ];
 
@@ -86,12 +92,15 @@ const PROVIDERS: Record<
     installCommand: "curl -fsSL https://chatgpt.com/codex/install.sh | sh",
     loginCommand: "codex login",
   },
-  gemini: {
-    label: "Gemini CLI",
+  antigravity: {
+    label: "Google Antigravity",
     plan: "conta Google, inclusive Google AI Pro ou Ultra",
-    binaries: ["gemini"],
-    installCommand: "npm install -g @google/gemini-cli",
-    loginCommand: "gemini",
+    binaries: ["agy"],
+    installCommand:
+      process.platform === "win32"
+        ? "irm https://antigravity.google/cli/install.ps1 | iex"
+        : "curl -fsSL https://antigravity.google/cli/install.sh | bash",
+    loginCommand: "agy login",
   },
   cursor: {
     label: "Cursor CLI",
@@ -164,8 +173,16 @@ export function findBinary(
       }
     }
   }
-  if (name === "cursor-agent" || name === "agent") {
-    const local = path.join(os.homedir(), ".local", "bin", name);
+  if (name === "cursor-agent" || name === "agent" || name === "agy") {
+    const local =
+      name === "agy" && process.platform === "win32"
+        ? path.join(
+            env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"),
+            "agy",
+            "bin",
+            "agy.exe",
+          )
+        : path.join(os.homedir(), ".local", "bin", name);
     try {
       fs.accessSync(local, fs.constants.X_OK);
       return local;
@@ -291,35 +308,62 @@ export function buildCodexInvocation(
   };
 }
 
-export function buildGeminiInvocation(
+export function buildAntigravityInvocation(
   prompt: string,
   launch: McpLaunch,
   workDir: string,
 ): CliInvocation {
-  writeJson(path.join(workDir, ".gemini", "settings.json"), {
+  // The workspace is temporary; never amend the user's global MCP configuration.
+  writeJson(path.join(workDir, ".agents", "mcp_config.json"), {
     mcpServers: {
       [CLARA_MCP_SERVER_NAME]: {
         ...mcpServerConfig(launch),
-        trust: true,
-        includeTools: [...CLARA_MCP_TOOLS],
+        enabledTools: [...CLARA_MCP_TOOLS],
+        tools: Object.fromEntries(
+          CLARA_MCP_TOOLS.map((name) => [name, { eager: true }]),
+        ),
       },
     },
   });
+  // Only Clara's MCP tools may run unattended. Critical writes still require
+  // the existing explicit authorization in the MCP itself.
+  const settings = {
+    agentMode: "",
+    toolPermission: "strict",
+    allowNonWorkspaceAccess: false,
+    permissions: {
+      allow: CLARA_MCP_TOOLS.map(
+        (name) => `mcp(${CLARA_MCP_SERVER_NAME}/${name})`,
+      ),
+      ask: [],
+      deny: [
+        "command(*)",
+        "read_file(*)",
+        "write_file(*)",
+        "read_url(*)",
+        "execute_url(*)",
+      ],
+    },
+  };
+  const env = planEnv();
+  for (const key of Object.keys(env)) {
+    if (key.startsWith("PLUGGY_") || key.startsWith("CLARA_PLUGGY_"))
+      delete env[key];
+  }
   return {
-    binary: "gemini",
+    binary: "agy",
     args: [
+      "--no-server",
+      "--settings",
+      JSON.stringify(settings),
+      "--disable-slash-commands",
       "-p",
       prompt,
       "--output-format",
       "stream-json",
-      "--skip-trust",
-      "--approval-mode",
-      "default",
-      "--allowed-mcp-server-names",
-      CLARA_MCP_SERVER_NAME,
     ],
     cwd: workDir,
-    env: planEnv(),
+    env,
   };
 }
 
@@ -397,7 +441,7 @@ function textFromUnknown(value: unknown): string {
 export function parseCliLine(provider: AiProviderId, line: string): string {
   const trimmed = line.trim();
   if (!trimmed) return "";
-  if (!trimmed.startsWith("{")) return provider === "gemini" ? trimmed : "";
+  if (!trimmed.startsWith("{")) return "";
   try {
     const event = JSON.parse(trimmed) as Record<string, unknown>;
     if (provider === "claude") {
@@ -419,16 +463,21 @@ export function parseCliLine(provider: AiProviderId, line: string): string {
       ) {
         const phase = typeof item.phase === "string" ? item.phase : "";
         if (phase && phase !== "final_answer") return "";
-        return typeof item.text === "string" ? item.text : textFromUnknown(item);
+        return typeof item.text === "string"
+          ? item.text
+          : textFromUnknown(item);
       }
       if (typeof event.text === "string" && type.includes("message"))
         return event.text;
       return "";
     }
-    if (provider === "gemini") {
-      if (event.type === "message" && event.role === "assistant")
-        return typeof event.content === "string" ? event.content : "";
-      return "";
+    if (provider === "antigravity") {
+      if (event.event !== "step_update") return "";
+      const step = event.step_update as Record<string, unknown> | undefined;
+      return step?.step_type === "agent_response" &&
+        typeof step.text_delta === "string"
+        ? step.text_delta
+        : "";
     }
     if (event.type === "assistant") return textFromUnknown(event.message);
     if (event.type === "result") return "";
@@ -440,14 +489,6 @@ export function parseCliLine(provider: AiProviderId, line: string): string {
 
 export function claraSafeText(text: string) {
   return text.replaceAll("—", ",");
-}
-
-export function geminiLoginCached(home = os.homedir()) {
-  const dir = path.join(home, ".gemini");
-  return (
-    fs.existsSync(path.join(dir, "oauth_creds.json")) ||
-    fs.existsSync(path.join(dir, "google_accounts.json"))
-  );
 }
 
 type RunResult = {
@@ -510,7 +551,6 @@ export async function detectProviders(
   options: {
     env?: NodeJS.Dict<string>;
     spawnFn?: SpawnFn;
-    home?: string;
   } = {},
 ): Promise<ProviderStatus[]> {
   const env = options.env ?? process.env;
@@ -542,30 +582,14 @@ export async function detectProviders(
       });
       continue;
     }
-    if (id === "gemini") {
-      const loggedIn = geminiLoginCached(options.home);
-      rows.push({
-        id,
-        label: meta.label,
-        plan: meta.plan,
-        binary: binaryName,
-        installed: true,
-        loggedIn,
-        loginKnown: loggedIn,
-        detail: loggedIn
-          ? "CLI instalada e sessão Google encontrada neste computador."
-          : "CLI instalada. A Gemini CLI não publica comando de status. Rode gemini e entre com Google.",
-        installCommand: meta.installCommand,
-        loginCommand: meta.loginCommand,
-      });
-      continue;
-    }
     const statusArgs =
       id === "claude"
         ? ["auth", "status"]
         : id === "codex"
           ? ["login", "status"]
-          : ["status"];
+          : id === "antigravity"
+            ? ["login", "--status"]
+            : ["status"];
     try {
       const result = await runCaptured(binaryPath, statusArgs, {
         timeoutMs: DETECT_TIMEOUT_MS,
@@ -628,7 +652,8 @@ export function buildProviderInvocation(
 ): CliInvocation {
   if (id === "claude") return buildClaudeInvocation(prompt, launch, workDir);
   if (id === "codex") return buildCodexInvocation(prompt, launch, workDir);
-  if (id === "gemini") return buildGeminiInvocation(prompt, launch, workDir);
+  if (id === "antigravity")
+    return buildAntigravityInvocation(prompt, launch, workDir);
   return buildCursorInvocation(prompt, launch, workDir, binary.name);
 }
 
@@ -670,11 +695,29 @@ export async function runProviderChat(input: {
       let collected = "";
       let stderr = "";
       let timedOut = false;
+      let antigravityResult: { status?: string; response?: string } | undefined;
       const timer = setTimeout(() => {
         timedOut = true;
         child.kill("SIGTERM");
       }, timeoutMs);
       const take = (line: string) => {
+        if (input.provider === "antigravity") {
+          try {
+            const event = JSON.parse(line) as {
+              event?: string;
+              result?: typeof antigravityResult;
+            };
+            if (event.event === "result") antigravityResult = event.result;
+          } catch {
+            /* Diagnostics are not model text. */
+          }
+          const delta = claraSafeText(parseCliLine(input.provider, line));
+          if (delta) {
+            collected += delta;
+            input.onText?.(delta);
+          }
+          return;
+        }
         const piece = claraSafeText(parseCliLine(input.provider, line));
         if (!piece) return;
         if (piece.startsWith(collected)) {
@@ -706,6 +749,20 @@ export async function runProviderChat(input: {
         if (timedOut) {
           reject(new Error("A CLI passou do tempo limite."));
           return;
+        }
+        if (input.provider === "antigravity") {
+          if (code !== 0 || antigravityResult?.status !== "SUCCESS") {
+            reject(
+              new Error(
+                "O Antigravity não concluiu a resposta. Confira o login (agy login) e as permissões do MCP.",
+              ),
+            );
+            return;
+          }
+          const finalText = claraSafeText(antigravityResult.response ?? "");
+          if (finalText.startsWith(collected))
+            input.onText?.(finalText.slice(collected.length));
+          if (finalText.trim()) collected = finalText;
         }
         if (!collected.trim()) {
           reject(

@@ -1,6 +1,6 @@
 # Documentação da Clara Finance
 
-Esta pasta é a base de conhecimento para qualquer IA que acesse o app: MCP local, CLIs de plano (`claude`, `codex`, `gemini`, `cursor-agent`) e o assistente da conversa.
+Esta pasta é a base de conhecimento para qualquer IA que acesse o app: MCP local, CLIs de plano (`claude`, `codex`, `agy`, `cursor-agent`) e o assistente da conversa.
 
 Os textos descrevem o comportamento do código. Não invente regra, número ou ferramenta que não esteja aqui ou no retorno das ferramentas.
 
@@ -49,11 +49,11 @@ Cada seção marca o PR que introduz o comportamento enquanto ele ainda não est
 | Origem | Situação no momento desta documentação                                                                                                                                             |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `main` | App local, SQLite, Pluggy, categorias e regras, transferências internas da primeira entrega                                                                                        |
-| PR #10 | Instruções do Passport já no main. O passo a passo de bancos agora fica em Organização, Configurações (PR #15) |
+| PR #10 | Instruções do Passport já no main. O passo a passo de bancos agora fica em Organização, Configurações (PR #15)                                                                     |
 | PR #11 | Transferências internas já no `main`. A preservação de receita marcada à mão e de receita que casa com regra está só no commit seguinte da branch `cursor/internal-transfers-ee10` |
 | PR #12 | MCP local, `npm run map`, `npm run mcp`, seletor Conectar IA e `src/lib/setup-steps.ts`. Branch `cursor/onboarding-mapeamento-ia-c4ea`                                             |
 | PR #13 | Sem categoria primeiro nos selects e diálogo Sim/Não para criar regra ao categorizar lançamentos parecidos. Branch `cursor/sem-categoria-select-090b`. Ainda não está no `main`    |
-| PR #15 | Une Conectar bancos, Mapeamento e Conectar IA em Organização, Configurações, com redirecionamento para lá na primeira execução sem contas. Branch cursor/configuracoes-setup-d1da |
+| PR #15 | Une Conectar bancos, Mapeamento e Conectar IA em Organização, Configurações, com redirecionamento para lá na primeira execução sem contas. Branch cursor/configuracoes-setup-d1da  |
 
 ## O que estes docs não cobrem
 

@@ -12,6 +12,7 @@ export function readAiSelection(cwd = process.cwd()): AiSelection {
     const raw = JSON.parse(fs.readFileSync(aiSettingsPath(cwd), "utf8")) as {
       selected?: unknown;
     };
+    // A seleção legada "gemini" não é reutilizada automaticamente: escolha Antigravity após fazer login.
     if (typeof raw.selected === "string" && isAiSelection(raw.selected))
       return raw.selected;
   } catch {

@@ -13,7 +13,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { CheckCircle, Clock, WarningCircle } from "@/components/icons";
 
 type ProviderStatus = {
-  id: "claude" | "codex" | "gemini" | "cursor";
+  id: "claude" | "codex" | "antigravity" | "cursor";
   label: string;
   plan: string;
   binary: string | null;
@@ -123,8 +123,7 @@ export function AiConnectPanel({ compact = false }: { compact?: boolean }) {
     } catch (err) {
       setSnapshot({
         saving: false,
-        error:
-          err instanceof Error ? err.message : "Não foi possível salvar.",
+        error: err instanceof Error ? err.message : "Não foi possível salvar.",
       });
     }
   }
@@ -220,7 +219,11 @@ export function AiConnectPanel({ compact = false }: { compact?: boolean }) {
         ))}
       </ul>
       {error ? <p className="ai-connect-error">{error}</p> : null}
-      <Button type="button" variant="outline" onClick={() => void loadAiStatus()}>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => void loadAiStatus()}
+      >
         Atualizar status
       </Button>
     </div>

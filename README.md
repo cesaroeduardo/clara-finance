@@ -40,7 +40,7 @@ Agente com componentes agênticos.
 - Dashboard com resultado mensal, entradas, saídas, fluxo acumulado e gráficos
 - Lançamentos manuais, categorias personalizadas e regras de classificação automática, inclusive para marcar transferência interna
 - Passos de categorias, regras, transferências e conexão com IA em Organização, Categorias
-- Conversa e assistente pela CLI do plano já logado (Claude Code, Codex, Gemini ou Cursor), sem a Clara guardar token
+- Conversa e assistente pela CLI do plano já logado (Claude Code, Codex, Google Antigravity ou Cursor), sem a Clara guardar token
 - CLI e servidor MCP locais para revisar e mapear categorias
 - Integração opcional com o Pluggy Passport para importar contas, transações e investimentos
 - Metas com valor desejado, prazo e acompanhamento de progresso
@@ -97,16 +97,18 @@ O guia completo está em [docs/mapeamento-categorias.md](docs/mapeamento-categor
 
 ### Conectar uma IA
 
-Em Organização, Configurações, abra a aba IA. Conectar uma IA serve para mapear categorias e tirar dúvidas sobre as finanças na aba Conversar e no assistente. Instale a CLI, faça login com o plano e escolha o provedor no seletor. A Clara detecta se `claude`, `codex`, `gemini` e `cursor-agent` estão instaladas e logadas, e mostra o status de cada uma. Ela não guarda token de plano. O login fica na CLI. O uso conta no limite do plano. Os dados enviados vão para o provedor escolhido, na nuvem.
+Em Organização, Configurações, abra a aba IA. Conectar uma IA serve para mapear categorias e tirar dúvidas sobre as finanças na aba Conversar e no assistente. Instale a CLI, faça login com o plano e escolha o provedor no seletor. A Clara detecta se `claude`, `codex`, `agy` e `cursor-agent` estão instaladas e logadas, e mostra o status de cada uma. Ela não guarda token de plano. O login fica na CLI. O uso conta no limite do plano. Os dados enviados vão para o provedor escolhido, na nuvem.
 
 A conversa e o assistente usam a CLI escolhida, em modo não interativo, e passam o MCP local da Clara. Sem CLI selecionada, continua o assistente local. Não havia opção de chave de API neste app.
+
+O Google Antigravity substitui a Gemini CLI para contas pessoais. [Instalação oficial](https://antigravity.google/docs/getting-started/?tab=cli). Se você usava a Gemini CLI antiga, selecione o novo provedor após fazer login.
 
 Comandos de login:
 
 ```bash
 claude auth login
 codex login
-gemini
+agy login
 cursor-agent login
 ```
 

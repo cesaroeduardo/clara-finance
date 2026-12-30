@@ -20,6 +20,6 @@ test("configurações mostram o seletor Conectar IA", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText("Claude Code")).toBeVisible();
   await expect(page.getByText("Codex CLI")).toBeVisible();
-  await expect(page.getByText("Gemini CLI")).toBeVisible();
+  await expect(page.getByText("Google Antigravity")).toBeVisible();
   await expect(page.getByText("Cursor CLI")).toBeVisible();
 });

@@ -19,7 +19,7 @@ Pontos em que o código, o `main` e os PRs ainda não fecham uma regra única. A
 10. O schema ainda tem tabela `groups` de migração antiga. A interface e os testes tratam o app sem grupos. Não documente grupo como regra de uso.
 11. O ritmo do mês reconhece certos recebimentos por um padrão fixo de descrição. O critério não aparece como regra editável na tela de categorias.
 12. `inferHolderDocuments` trata como titular qualquer documento visto como pagador de saída ou recebedor de entrada. Um documento de terceiro que apareça assim pode entrar na lista. O pareamento por valor e data continua sendo outro caminho para marcar transferência.
-13. A Gemini CLI não tem comando de status de login usado pela Clara. A detecção procura arquivo de sessão em `~/.gemini`.
+13. A detecção do Google Antigravity usa `agy login --status`, não arquivos de credenciais legados.
 14. O Codex sobe com sandbox `read-only` no processo da CLI. A escrita no SQLite acontece dentro do processo MCP, não pelo sandbox da CLI. Ferramenta crítica só grava com `authorized=true`. A confirmação continua na conversa: a flag não prova sozinha que a pessoa autorizou.
 15. No `main` sem o PR #12, não existem `npm run mcp` nem `npm run map`. Esta documentação assume o PR #12 como base.
 16. O diálogo do PR #13 considera parecido só o mesmo tipo e a mesma descrição limpa inteira (`equals`). Trecho parcial não dispara o diálogo. A aplicação do Sim atualiza parecidos com `user_categorized=0`, inclusive os que já tinham outra categoria. Isso é mais amplo do que `apply_category_rules`, que só mexe em Sem categoria.
