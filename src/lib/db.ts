@@ -75,6 +75,17 @@ const globalDb = globalThis as unknown as {
   financeDb?: Database.Database;
   financeDbSchemaVersion?: number;
 };
+export function financeDatabaseFile() {
+  if (process.env.ALLOW_PUBLIC_PREVIEW === "true") return ":memory:";
+  const onVercel = Boolean(process.env.VERCEL);
+  return (
+    process.env.DATABASE_PATH ||
+    (onVercel
+      ? path.join("/tmp", "clara-finances.sqlite")
+      : path.join(process.cwd(), "data", "finances.sqlite"))
+  );
+}
+
 export function db() {
   if (globalDb.financeDb) {
     if (globalDb.financeDbSchemaVersion === SCHEMA_VERSION)
@@ -92,15 +103,14 @@ export function db() {
     globalDb.financeDb = undefined;
   }
   const onVercel = Boolean(process.env.VERCEL);
-  const file =
-    process.env.DATABASE_PATH ||
-    (onVercel
-      ? path.join("/tmp", "clara-finances.sqlite")
-      : path.join(process.cwd(), "data", "finances.sqlite"));
-  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const publicPreview = process.env.ALLOW_PUBLIC_PREVIEW === "true";
+  const file = financeDatabaseFile();
+  if (!publicPreview) fs.mkdirSync(path.dirname(file), { recursive: true });
   const database = new Database(file);
-  // Em serverless o filesystem é efêmero; DELETE evita arquivos -wal/-shm em /tmp.
-  database.pragma(onVercel ? "journal_mode = DELETE" : "journal_mode = WAL");
+  // Preview público fica só na memória. Em serverless o arquivo temporário usa DELETE.
+  database.pragma(
+    publicPreview || onVercel ? "journal_mode = DELETE" : "journal_mode = WAL",
+  );
   database.pragma("foreign_keys = ON");
   database.pragma("busy_timeout = 5000");
   database.exec(
@@ -1380,9 +1390,27 @@ export function db() {
         .prepare("INSERT INTO schema_migrations(version) VALUES(46)")
         .run();
     })();
+  if (publicPreview) stripPersonalData(database);
   globalDb.financeDb = database;
   globalDb.financeDbSchemaVersion = SCHEMA_VERSION;
   return database;
+}
+
+function stripPersonalData(database: Database.Database) {
+  const tables = database
+    .prepare("SELECT name FROM sqlite_master WHERE type='table'")
+    .all() as { name: string }[];
+  database.transaction(() => {
+    for (const table of tables) {
+      const columns = database.pragma(`table_info(${table.name})`) as {
+        name: string;
+      }[];
+      if (columns.some((column) => column.name === "mode"))
+        database
+          .prepare(`DELETE FROM ${table.name} WHERE mode='personal'`)
+          .run();
+    }
+  })();
 }
 
 function removeLegacyGroups(database: Database.Database) {
@@ -2220,7 +2248,10 @@ export function getData(mode: Mode): FinanceData {
     recurrings: listRecurrings(database, mode),
     plan,
     plans,
-    pluggyConfigured: hasLocalPluggyCredentials(),
+    pluggyConfigured:
+      process.env.ALLOW_PUBLIC_PREVIEW === "true"
+        ? false
+        : hasLocalPluggyCredentials(),
     updatedAt: new Date().toISOString(),
   };
 }

@@ -6,7 +6,13 @@ import {
   runProviderChat,
 } from "@/lib/ai-cli";
 import { readAiSelection } from "@/lib/ai-settings";
-import { apiError, AppError, guardWrite, modeOf } from "@/lib/http";
+import {
+  apiError,
+  AppError,
+  assertPublicPreviewSafe,
+  guardWrite,
+  modeOf,
+} from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -15,6 +21,7 @@ export async function POST(request: NextRequest) {
   try {
     const mode = modeOf(request);
     guardWrite(request);
+    assertPublicPreviewSafe();
     const body = (await request.json()) as {
       message?: unknown;
       history?: unknown;

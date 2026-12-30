@@ -211,6 +211,7 @@ Não há ferramenta para apagar regra, conta ou conexão. Não há ferramenta pa
 - Não sincronizar, não pedir segredo, não enviar o SQLite, não adicionar conta.
 - Não tratar transferência interna como despesa.
 - Não misturar modo pessoal e demo.
+- No preview público, use só o demo. Não fale de banco conectado nem de dado pessoal.
 - Se a regra estiver em Perguntas em aberto, diga isso.
 
 ## Dúvidas ambíguas

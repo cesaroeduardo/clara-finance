@@ -16,6 +16,8 @@ Dados fictícios criados na primeira abertura, se ainda não houver conta demo. 
 
 A sincronização recusa o modo demo. Conexão nova também é recusada fora do pessoal.
 
+No preview público (`ALLOW_PUBLIC_PREVIEW=true`), o app fica só no demo. Pedido com `mode=personal` também devolve o demo. Não há banco em disco.
+
 O MCP aceita `mode=demo` nas ferramentas de lista e de escrita. O padrão, se o modo vier omitido, é `personal`. Na conversa, passe o modo atual. Não misture os dois modos na mesma resposta.
 
 ## O que não atravessa

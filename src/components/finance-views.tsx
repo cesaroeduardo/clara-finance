@@ -3926,10 +3926,12 @@ export function AccountsHeader({
   data,
   openForm,
   syncing,
+  demoLocked = false,
   onDemoChange,
   onOpenConnect,
 }: Pick<Props, "data" | "openForm"> & {
   syncing: boolean;
+  demoLocked?: boolean;
   onDemoChange: (enabled: boolean) => void;
   onOpenConnect: () => void;
 }) {
@@ -3949,8 +3951,8 @@ export function AccountsHeader({
           <span>Dados fictícios</span>
           <Switch
             aria-label="Dados fictícios"
-            checked={data.mode === "demo"}
-            disabled={syncing}
+            checked={demoLocked || data.mode === "demo"}
+            disabled={syncing || demoLocked}
             className="demo-toggle"
             onCheckedChange={onDemoChange}
           >

@@ -32,7 +32,7 @@ O MCP em si não abre porta. Quem inicia o processo é a CLI ou a pessoa, com `n
 
 Por padrão o app aceita só loopback. `ALLOW_LAN_ACCESS=true` libera a rede local, sem login. Use só em rede confiável.
 
-Preview público exige `ALLOW_PUBLIC_PREVIEW=true`. Nesse modo, e com LAN ligada, a tela não grava credencial da Pluggy.
+Preview público exige `ALLOW_PUBLIC_PREVIEW=true`. A API responde só no modo demo, com dados fictícios gerados no código. O SQLite fica em memória: não há arquivo `data/finances.sqlite` nem `/tmp/clara-finances.sqlite`. O modo pessoal não é servido. A tela não grava credencial da Pluggy, não sincroniza banco e não abre a CLI. Com LAN ligada, a tela também não grava credencial.
 
 ## O que a IA não deve fazer
 

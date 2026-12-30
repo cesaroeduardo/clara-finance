@@ -128,6 +128,7 @@ export async function readBrokerCredentials(
 export async function resolvePluggyCredentials(options?: {
   readBroker?: () => Promise<{ clientId: string; clientSecret: string } | null>;
 }): Promise<ResolvedPluggyCredentials | null> {
+  if (process.env.ALLOW_PUBLIC_PREVIEW === "true") return null;
   const readBroker = options?.readBroker ?? (() => readBrokerCredentials());
   if (process.env.CLARA_DESKTOP === "1") {
     const remote = await readBroker();
@@ -145,6 +146,7 @@ export async function resolvePluggyCredentials(options?: {
 
 /** Leitura síncrona para o snapshot. No desktop o cofre entra pelo status, não aqui. */
 export function hasLocalPluggyCredentials() {
+  if (process.env.ALLOW_PUBLIC_PREVIEW === "true") return false;
   if (process.env.CLARA_DESKTOP === "1") return Boolean(readEnvCredentials());
   return Boolean(readFileCredentials() || readEnvCredentials());
 }

@@ -174,6 +174,21 @@ function DemoStatusTag({ onClick }: { onClick: () => void }) {
   );
 }
 
+function subscribePublicPreview() {
+  return () => undefined;
+}
+function readPublicPreview() {
+  if (process.env.NEXT_PUBLIC_PUBLIC_PREVIEW === "true") return true;
+  const host = window.location.hostname.toLowerCase();
+  return (
+    host === "clara.cesaroeduardo.com" ||
+    host.endsWith(".clara.cesaroeduardo.com")
+  );
+}
+function readPublicPreviewServer() {
+  return process.env.NEXT_PUBLIC_PUBLIC_PREVIEW === "true";
+}
+
 function usePreference(key: string, fallback: string) {
   const value = useSyncExternalStore(
     subscribePreferences,
@@ -216,7 +231,12 @@ export function FinanceApp() {
     "clara-demo-enabled",
     process.env.NEXT_PUBLIC_DEMO_DEFAULT === "true" ? "true" : "false",
   );
-  const mode = demoEnabled === "true" ? "demo" : "personal";
+  const publicPreview = useSyncExternalStore(
+    subscribePublicPreview,
+    readPublicPreview,
+    readPublicPreviewServer,
+  );
+  const mode = publicPreview || demoEnabled === "true" ? "demo" : "personal";
   const dark = theme === "dark";
   const setDark = (update: (value: boolean) => boolean) =>
     saveTheme(update(dark) ? "dark" : "light");
@@ -452,6 +472,10 @@ export function FinanceApp() {
   }, []);
   useEffect(() => {
     if (firstRunChecked.current) return;
+    if (publicPreview) {
+      firstRunChecked.current = true;
+      return;
+    }
     const controller = new AbortController();
     fetch("/api/data?mode=personal", { signal: controller.signal })
       .then(async (response) => {
@@ -475,7 +499,7 @@ export function FinanceApp() {
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, [openSettingsSection]);
+  }, [openSettingsSection, publicPreview]);
   const openTransactions = (filters?: { category?: string; type?: string }) => {
     setCategory(filters?.category ?? "all");
     setTxType(filters?.type ?? "all");
@@ -508,6 +532,7 @@ export function FinanceApp() {
     [mode],
   );
   function changeMode(next: string) {
+    if (publicPreview) return;
     if (syncing || (next !== "personal" && next !== "demo")) return;
     setForm(null);
     setData(null);
@@ -838,6 +863,7 @@ export function FinanceApp() {
                     data={props.data}
                     openForm={setForm}
                     syncing={syncing}
+                    demoLocked={publicPreview}
                     onDemoChange={(enabled) =>
                       changeMode(enabled ? "demo" : "personal")
                     }

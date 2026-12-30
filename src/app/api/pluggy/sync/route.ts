@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { apiError, AppError, guardWrite, modeOf } from "@/lib/http";
+import {
+  apiError,
+  AppError,
+  assertPublicPreviewSafe,
+  guardWrite,
+  modeOf,
+} from "@/lib/http";
 import { syncAll } from "@/lib/pluggy";
 export async function POST(request: NextRequest) {
   try {
     guardWrite(request);
+    assertPublicPreviewSafe();
     if (modeOf(request) !== "personal")
       throw new AppError("A sincronização está disponível no modo pessoal.");
     const results = await syncAll();

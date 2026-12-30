@@ -25,8 +25,12 @@ export function isLocalNetworkHost(hostname: string): boolean {
 }
 
 /** Preview público (Vercel): libera hosts remotos só com opt-in explícito. */
+export function isPublicPreview() {
+  return process.env.ALLOW_PUBLIC_PREVIEW === "true";
+}
+
 export function isAllowedRequestHost(hostname: string): boolean {
-  if (process.env.ALLOW_PUBLIC_PREVIEW === "true") return true;
+  if (isPublicPreview()) return true;
   return isLocalNetworkHost(hostname);
 }
 
@@ -38,6 +42,7 @@ export function modeOf(request: NextRequest): Mode {
       "Este aplicativo aceita apenas acesso na rede local.",
       403,
     );
+  if (isPublicPreview()) return "demo";
   const mode = request.nextUrl.searchParams.get("mode") || "personal";
   if (mode !== "personal" && mode !== "demo")
     throw new AppError("Modo inválido.");
@@ -53,6 +58,10 @@ export function guardWrite(request: NextRequest) {
     throw new AppError("Origem não permitida.", 403);
   if (!request.headers.get("content-type")?.includes("application/json"))
     throw new AppError("Envie dados no formato JSON.", 415);
+}
+export function assertPublicPreviewSafe() {
+  if (isPublicPreview())
+    throw new AppError("O preview público não acessa dado pessoal.", 403);
 }
 export function apiError(error: unknown) {
   if (error instanceof ZodError)

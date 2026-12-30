@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { db } from "./db";
-import { apiError, AppError } from "./http";
+import { apiError, AppError, assertPublicPreviewSafe } from "./http";
 import { syncItem } from "./pluggy";
 
 const envelopeSchema = z.object({
@@ -46,6 +46,7 @@ export async function receivePluggyWebhook(
   schedule: Schedule,
 ) {
   try {
+    assertPublicPreviewSafe();
     authenticate(request);
     if (!request.headers.get("content-type")?.includes("application/json"))
       throw new AppError("Envie dados no formato JSON.", 415);
