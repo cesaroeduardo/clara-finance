@@ -666,6 +666,25 @@ export function planClaraReply(input: ClaraMockInput): ClaraMockResult {
   };
 }
 
+const CLARA_LOCAL_FALLBACK = "Não entendi bem";
+
+const CLI_WRITE_REQUEST =
+  /\b(cria|criar|crie|cadastr\w*|edita|editar|edite|altera|alterar|altere|muda|mudar|mude|marca|marcar|marque|desmarca|desmarcar|desmarque|apaga|apagar|apague|exclui|excluir|exclua|deleta|deletar|delete|aplica(?:r)?\s+(?:as\s+)?regras?)\b/i;
+
+export function claraCliRequired(message: string) {
+  const text = message.trim();
+  if (!text) return false;
+  if (wantsClearChat(text) || wantsHelp(text) || wantsClaraSetupHelp(text))
+    return false;
+  if (wantsBusinessRules(text)) return true;
+  return CLI_WRITE_REQUEST.test(text);
+}
+
+export function claraUseLocalReply(message: string, result: ClaraMockResult) {
+  if (claraCliRequired(message)) return false;
+  return !result.reply.startsWith(CLARA_LOCAL_FALLBACK);
+}
+
 export async function runClaraMock(
   input: ClaraMockInput,
 ): Promise<ClaraMockResult> {

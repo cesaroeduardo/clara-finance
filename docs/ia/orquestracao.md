@@ -8,8 +8,8 @@ A Clara responde em português do Brasil, com a persona de `docs/ia/prompt-siste
 
 Há dois cérebros:
 
-- Sem CLI selecionada: assistente local. Ele responde perguntas já mapeadas (saldos, ritmo, metas, navegação). Não chama o MCP. Se a pessoa perguntar regra de negócio, aponta para `docs/` e para a conexão de uma CLI.
-- Com CLI selecionada: a Clara executa `claude`, `codex`, `gemini` ou `cursor-agent` neste computador, em modo não interativo, e passa o MCP local.
+- Sem CLI selecionada: assistente local. Ele responde perguntas já mapeadas (saldos, patrimônio, ritmo, metas, navegação). Não chama o MCP. Se a pessoa perguntar regra de negócio, aponta para `docs/` e para a conexão de uma CLI.
+- Com CLI selecionada: os mesmos pedidos mapeados continuam no assistente local, com o snapshot da tela e o cartão. A CLI entra só quando o pedido não está mapeado, pede regra de negócio ou pede escrita. Aí a Clara executa `claude`, `codex`, `gemini` ou `cursor-agent` neste computador, em modo não interativo, e passa o MCP local.
 
 A IA externa (Claude Desktop, Cursor, Codex CLI cadastrado à mão) usa o mesmo MCP: `npm run mcp`.
 
@@ -250,4 +250,4 @@ npm run map -- apply-rules
 
 ## Assistente local
 
-O mock não lê o SQLite pelo MCP. Os números que ele fala vêm do snapshot já carregado na tela. Para regra de negócio, a resposta local indica `docs/README.md` e a opção de conectar uma CLI, que aí sim lê os docs pelas ferramentas.
+O assistente local não lê o SQLite pelo MCP. Os números que ele fala vêm do snapshot já carregado na tela. Com CLI conectada, patrimônio, saldos, ritmo, resumo, metas, maior gasto, contas a pagar, recorrentes, gasto por categoria, ajuda, navegação e o cartão de conexão continuam nesse caminho local. Pedido de escrita, regra de negócio ou frase não mapeada segue para a CLI. Para regra de negócio sem CLI, a resposta local indica `docs/README.md`.

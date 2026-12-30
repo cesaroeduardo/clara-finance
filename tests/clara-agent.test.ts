@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import type { FinanceData } from "../src/lib/types";
-import { planClaraReply, wantsClearChat } from "../src/lib/clara-mock-agent";
+import {
+  claraUseLocalReply,
+  planClaraReply,
+  wantsClearChat,
+} from "../src/lib/clara-mock-agent";
 
 const fixtureAccounts: FinanceData = {
   mode: "demo",
@@ -201,6 +205,28 @@ test("mock responde patrimônio com card", () => {
   assert.equal(result.card?.type, "net-worth");
   assert.match(result.reply, /Patrim[oô]nio/i);
   assert.match(result.reply, /R\$/);
+});
+
+test("pedido mapeado fica local mesmo com CLI", () => {
+  const worth = planClaraReply({
+    message: "informação de patrimonio",
+    data: fixtureAccounts,
+    currentView: "clara",
+  });
+  assert.equal(claraUseLocalReply("informação de patrimonio", worth), true);
+  assert.equal(worth.card?.type, "net-worth");
+  const write = planClaraReply({
+    message: "muda o tipo do lançamento",
+    data: fixtureAccounts,
+    currentView: "clara",
+  });
+  assert.equal(claraUseLocalReply("muda o tipo do lançamento", write), false);
+  const rules = planClaraReply({
+    message: "Onde estão as regras de negócio?",
+    data: fixtureAccounts,
+    currentView: "clara",
+  });
+  assert.equal(claraUseLocalReply("Onde estão as regras de negócio?", rules), false);
 });
 
 test("mock abre Contas e resume saldo", () => {

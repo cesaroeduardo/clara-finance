@@ -20,8 +20,11 @@ import {
   wantsClaraSetupHelp,
 } from "@/lib/clara-agent-setup";
 import {
+  claraUseLocalReply,
+  planClaraReply,
   runClaraMock,
   wantsClearChat,
+  type ClaraMockResult,
   type ClaraView,
 } from "@/lib/clara-mock-agent";
 import type { FinanceData } from "@/lib/types";
@@ -214,35 +217,7 @@ export function useClaraAgentChat({
       };
       appendClaraChatMessages(userMessage);
       setClaraPending(true);
-      try {
-        const selected = await readSelectedProvider();
-        if (selected !== "mock") {
-          const reply = await streamProviderReply({
-            message: text,
-            mode: data.mode,
-            history: getClaraAgentStore().messages,
-          });
-          if (wantsClaraSetupHelp(text)) {
-            const messages = getClaraAgentStore().messages;
-            const last = messages[messages.length - 1];
-            if (last?.role === "assistant") {
-              setClaraChatMessages(
-                messages.map((row) =>
-                  row.id === last.id
-                    ? { ...row, card: claraSetupInsight(data) }
-                    : row,
-                ),
-              );
-            }
-          }
-          return reply;
-        }
-        const result = await runClaraMock({
-          message: text,
-          data,
-          currentView,
-          lastUndo: store.lastUndo,
-        });
+      const applyLocalResult = async (result: ClaraMockResult) => {
         const assistantMessage: ClaraChatMessage = {
           id: nextId(),
           role: "assistant",
@@ -254,7 +229,6 @@ export function useClaraAgentChat({
         const changingView = Boolean(
           result.view && result.view !== currentView,
         );
-        // Prefer UI SDK press on the nav control; fall back to React navigate.
         if (result.steps?.length) {
           if (changingView) {
             await new Promise((resolve) => setTimeout(resolve, 200));
@@ -270,7 +244,6 @@ export function useClaraAgentChat({
         const completeAction =
           result.action?.type === "complete-goal" ? result.action : null;
         if (completeAction) {
-          // Wait for Metas only when we just navigated there.
           await new Promise((resolve) =>
             setTimeout(resolve, changingView ? 450 : 80),
           );
@@ -336,6 +309,42 @@ export function useClaraAgentChat({
         }
 
         return result.reply;
+      };
+      try {
+        const selected = await readSelectedProvider();
+        const localInput = {
+          message: text,
+          data,
+          currentView,
+          lastUndo: store.lastUndo,
+        };
+        if (selected !== "mock") {
+          const local = planClaraReply(localInput);
+          if (claraUseLocalReply(text, local)) {
+            return await applyLocalResult(local);
+          }
+          const reply = await streamProviderReply({
+            message: text,
+            mode: data.mode,
+            history: getClaraAgentStore().messages,
+          });
+          if (wantsClaraSetupHelp(text)) {
+            const messages = getClaraAgentStore().messages;
+            const last = messages[messages.length - 1];
+            if (last?.role === "assistant") {
+              setClaraChatMessages(
+                messages.map((row) =>
+                  row.id === last.id
+                    ? { ...row, card: claraSetupInsight(data) }
+                    : row,
+                ),
+              );
+            }
+          }
+          return reply;
+        }
+        const result = await runClaraMock(localInput);
+        return await applyLocalResult(result);
       } catch (error) {
         const text =
           error instanceof Error && error.message
